@@ -1,3 +1,4 @@
+import { MeterOverview } from './MeterOverview'
 import { FinancialReport } from '@/shared/components/reports/FinancialReport'
 import { Button } from '@/shared/components/ui/Button'
 import { csvDownload } from '@/shared/infrastructure/csv'
@@ -137,34 +138,36 @@ export function Overview({ data: d, home }: { data: Data; home: boolean }) {
   return (
     <>
       {home ? (
-        <div className="two-col">
-          <Card className="balance">
-            <span>شبكة الكهرباء · {d.areas.length} مناطق</span>
-            <h2>{d.meters.length} عداداً</h2>
-            <div className="between">
-              {d.meters.filter((m) => m.state === 'OFFLINE' && m.readings.length).length} منقطع ·{' '}
-              {d.meters.filter((m) => !m.readings.length).length} بانتظار أول قراءة
-              <Link className="btn primary" to="/admin/meters">
-                العدادات
-              </Link>
-            </div>
-          </Card>
-          <Card className="balance light">
-            <span>المتابعة</span>
-            <h2>
-              {d.faults.filter((t) => t.state === 'OPEN' || t.state === 'IN_PROGRESS').length} بلاغ
-              مفتوح
-            </h2>
-            <div className="between">
-              <Link className="text-link" to="/admin/invoices">
-                {d.bills.filter((b) => ['REVIEW', 'DRAFT'].includes(b.status)).length} فاتورة معلقة
-              </Link>
-              <Link className="btn secondary" to="/admin/faults">
-                البلاغات
-              </Link>
-            </div>
-          </Card>
-        </div>
+        <>
+          <div className="two-col">
+            <Card className="balance">
+              <span>شبكة الكهرباء · {d.areas.length} مناطق</span>
+              <h2>{d.meters.length} عداداً</h2>
+              <div className="between">
+                <Link className="btn primary" to="/admin/meters">
+                  إدارة العدادات
+                </Link>
+              </div>
+            </Card>
+            <Card className="balance light">
+              <span>المتابعة</span>
+              <h2>
+                {d.faults.filter((t) => t.state === 'OPEN' || t.state === 'IN_PROGRESS').length}{' '}
+                بلاغ مفتوح
+              </h2>
+              <div className="between">
+                <Link className="text-link" to="/admin/invoices">
+                  {d.bills.filter((b) => ['REVIEW', 'DRAFT'].includes(b.status)).length} فاتورة
+                  معلقة
+                </Link>
+                <Link className="btn secondary" to="/admin/faults">
+                  البلاغات
+                </Link>
+              </div>
+            </Card>
+          </div>
+          <MeterOverview meters={d.meters} />
+        </>
       ) : (
         <Card className="stack">
           <div className="two-col">

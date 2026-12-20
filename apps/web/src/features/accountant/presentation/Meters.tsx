@@ -1,3 +1,6 @@
+import { meterStatus, statusLabel, statuses } from '@/shared/domain/meterStatus'
+import { Input } from '@/shared/components/forms/Input'
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { StaffLink as Link } from './StaffLink'
 import { useSearchParams } from 'react-router-dom'
@@ -13,7 +16,22 @@ export function Meters({ data }: { data: Region }) {
   const [params, set] = useSearchParams()
   const meter = params.get('meter')
   const cycle = data.cycles.find((c) => c.id === params.get('cycle')) ?? data.cycles[0]
-  const selected = data.meters.find((m) => m.number === meter)
+  const status = statuses.find((v) => v === params.get('status'))
+  const [term, search] = useState('')
+  const visible = data.meters.filter(
+    (m) =>
+      (!status || meterStatus(m) === status) &&
+      (!term.trim() ||
+        [m.number, m.area.name, owner(data, m.number)].some((v) => v.includes(term.trim()))),
+  )
+  function filter(value: string) {
+    const next = new URLSearchParams(params)
+    if (value) next.set('status', value)
+    else next.delete('status')
+    next.delete('meter')
+    set(next)
+  }
+  const selected = visible.find((m) => m.number === meter)
   const readings = useQuery({
     queryKey: ['meter-history', meter],
     queryFn: () => staff.readings(meter!),
@@ -30,20 +48,62 @@ export function Meters({ data }: { data: Region }) {
   return (
     <>
       <Card className="stack">
-        <Select
-          label="دورة القراءات"
-          value={cycle?.id ?? ''}
-          onChange={(e) =>
-            set({ cycle: e.target.value, ...(selected ? { meter: selected.number } : {}) })
-          }
-        >
-          {data.cycles.map((c) => (
-            <option key={c.id}>{c.id}</option>
-          ))}
-        </Select>
+        <div className="between">
+          <h2>
+            {status ? 'حالة العداد · ' + statusLabel[status] : 'كل العدادات'} ({visible.length})
+          </h2>
+          {(status || term) && (
+            <button
+              className="text-link"
+              onClick={() => {
+                search('')
+                filter('')
+              }}
+            >
+              عرض كل العدادات
+            </button>
+          )}
+        </div>
+        <div className="filters">
+          <Select label="حالة العداد" value={status ?? ''} onChange={(e) => filter(e.target.value)}>
+            <option value="">كل الحالات</option>
+            {statuses.map((v) => (
+              <option key={v} value={v}>
+                {statusLabel[v]}
+              </option>
+            ))}
+          </Select>
+          <Input
+            label="بحث بالعداد أو المشترك أو المنطقة"
+            value={term}
+            onChange={(e) => search(e.target.value)}
+          />
+          <Select
+            label="دورة القراءات"
+            value={cycle?.id ?? ''}
+            onChange={(e) =>
+              set({
+                ...(status ? { status } : {}),
+                cycle: e.target.value,
+                ...(selected ? { meter: selected.number } : {}),
+              })
+            }
+          >
+            {data.cycles.map((c) => (
+              <option key={c.id}>{c.id}</option>
+            ))}
+          </Select>
+        </div>
+        {status === 'waiting' && (
+          <p>تم ربط هذه العدادات ولم تصل منها أي قراءة بعد. لا يلزم اعتماد طلب الربط مرة أخرى.</p>
+        )}
+        {status === 'offline' && (
+          <p>لهذه العدادات قراءات سابقة، وحالة الاتصال المسجّلة الآن منقطعة.</p>
+        )}
         <DataTable
-          columns={['العداد', 'منطقة الخدمة', 'المشترك', 'الاتصال', 'الفوترة', 'القراءات']}
-          rows={data.meters.map((m) => {
+          key={(status ?? '') + term}
+          columns={['العداد', 'منطقة الخدمة', 'المشترك', 'حالة العداد', 'الفوترة', 'القراءات']}
+          rows={visible.map((m) => {
             const invoice = bills.find((b) => b.meterNo === m.number)
             return [
               m.number,
@@ -51,7 +111,7 @@ export function Meters({ data }: { data: Region }) {
               <Link className="text-link" to={'/accountant/subscribers?id=' + m.subscriberId}>
                 {owner(data, m.number)}
               </Link>,
-              !m.readings.length ? 'بانتظار أول قراءة' : m.state === 'ONLINE' ? 'متصل' : 'منقطع',
+              statusLabel[meterStatus(m)],
               invoice ? (
                 <Link className="text-link" to={'/accountant/invoices?id=' + invoice.id}>
                   فاتورة {invoice.id}
@@ -61,7 +121,9 @@ export function Meters({ data }: { data: Region }) {
               ),
               <button
                 className="text-link"
-                onClick={() => set({ meter: m.number, cycle: cycle?.id ?? '' })}
+                onClick={() =>
+                  set({ ...(status ? { status } : {}), meter: m.number, cycle: cycle?.id ?? '' })
+                }
               >
                 عرض السجل
               </button>,
