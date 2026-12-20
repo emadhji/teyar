@@ -8,3 +8,4 @@ coverage/
 *.log
 .pnpm-store/
 .DS_Store
+storybook-static/

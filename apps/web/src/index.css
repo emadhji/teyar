@@ -1,1 +1,10 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource/ibm-plex-sans-arabic/arabic-400.css';
+@import '@fontsource/ibm-plex-sans-arabic/arabic-500.css';
+@import '@fontsource/ibm-plex-sans-arabic/arabic-600.css';
+@import '@fontsource/ibm-plex-sans-arabic/arabic-700.css';
+@import './shared/design-system/tokens.css';
+@import './shared/design-system/components.css';
+@import './app/layouts/auth.css';
+@import './app/layouts/dashboard.css';

@@ -11,9 +11,12 @@
     "db:migrate": "pnpm --filter @teyar/api exec dotenv -e ../../.env -- prisma migrate deploy",
     "db:seed": "pnpm --filter @teyar/api exec dotenv -e ../../.env -- tsx prisma/seed.ts",
     "build": "pnpm db:generate && pnpm -r run build",
-    "dev": "pnpm --parallel --filter './apps/*' run dev",
+    "dev": "pnpm --filter @teyar/api build && pnpm --parallel --filter @teyar/api --filter @teyar/web run dev",
     "test": "pnpm db:generate && pnpm --filter @teyar/api build && pnpm --filter @teyar/api run test",
-    "format": "prettier --write \"{apps,packages,scripts}/**/*.{ts,tsx,json,mjs,cjs,css}\""
+    "format": "prettier --write \"{apps,packages,scripts}/**/*.{ts,tsx,json,mjs,cjs,css}\"",
+    "storybook": "pnpm --filter @teyar/web storybook",
+    "build:storybook": "pnpm --filter @teyar/web build:storybook",
+    "test:web": "pnpm --filter @teyar/web test"
   },
   "devDependencies": {
     "prettier": "^3.6.2",

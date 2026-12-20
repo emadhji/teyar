@@ -1,0 +1,54 @@
+import { useState, type ReactNode } from 'react'
+import type { Principal } from '@teyar/shared-types'
+import { Menu } from 'lucide-react'
+import { roleNames } from '@/features/auth/domain/account'
+import { Avatar } from '@/shared/components/ui/Avatar'
+import { Drawer } from '@/shared/components/ui/Drawer'
+import { IconButton } from '@/shared/components/ui/IconButton'
+import { ThemeToggle } from '../providers/ThemeToggle'
+import { Sidebar } from './Sidebar'
+import { NotificationMenu } from './NotificationMenu'
+export function DashboardLayout({
+  user,
+  title,
+  children,
+}: {
+  user: Principal
+  title: string
+  children: ReactNode
+}) {
+  const [open, set] = useState(false)
+  const nav = <Sidebar role={user.role} close={() => set(false)} />
+  return (
+    <div className="workspace">
+      <aside>{nav}</aside>
+      <Drawer open={open} onOpenChange={set} title="القائمة">
+        {nav}
+      </Drawer>
+      <div className="desk">
+        <header className="between">
+          <div className="profile">
+            <div className="mobile">
+              <IconButton label="فتح القائمة" onClick={() => set(true)}>
+                <Menu />
+              </IconButton>
+            </div>
+            <Avatar name={user.name} />
+            <div>
+              <strong>{user.name}</strong>
+              <small>{roleNames[user.role]}</small>
+            </div>
+          </div>
+          <div className="profile">
+            <NotificationMenu user={user} />
+            <ThemeToggle />
+          </div>
+        </header>
+        <main>
+          <h1>{title}</h1>
+          {children}
+        </main>
+      </div>
+    </div>
+  )
+}

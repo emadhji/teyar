@@ -16,9 +16,9 @@ flowchart LR
 
 | المجلد | المسؤولية |
 |---|---|
-| apps/web/src/services | عميل API وجلسة مؤقتة بالذاكرة ومسح نتائج الاستعلامات عند تغيير الجلسة |
+| apps/web/src/shared/infrastructure | عميل API عبر Axios، مع جلسة متصفح في ملف تعريف ارتباط HttpOnly |
 | apps/api/src/database | دورة حياة اتصال واحد لكل تطبيق |
-| apps/api/src/modules/auth | توقيع JWT والتحقق من الجلسة والدور والمنطقة |
+| apps/api/src/modules/auth | خدمة جلسات المتصفح وJWT، والتحقق من الدور والمنطقة |
 | accounts وmeters | الحسابات والمناطق والإشعارات والعدادات والقراءات |
 | billing | الدورات والتعرفة والشرائح والتقدير والاعتماد |
 | finance | شحن تجريبي ومحفظة ودفعات وإيصالات |

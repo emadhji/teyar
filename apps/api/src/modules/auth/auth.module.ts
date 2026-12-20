@@ -1,20 +1,23 @@
 import {
   Body,
+  Req,
+  Res,
+  ForbiddenException,
   Controller,
   Get,
   HttpCode,
   Module,
   Post,
-  UnauthorizedException,
 } from '@nestjs/common'
 import { APP_GUARD } from '@nestjs/core'
-import { JwtModule, JwtService } from '@nestjs/jwt'
+import { JwtModule } from '@nestjs/jwt'
 import { ApiProperty, ApiBearerAuth } from '@nestjs/swagger'
 import { IsEmail, IsString, Length } from 'class-validator'
-import { randomBytes, createHash } from 'node:crypto'
-import { compare } from 'bcryptjs'
-import type { Principal, Tokens } from '@teyar/shared-types'
-import { Database } from '../../database/database.module'
+import type { Request, Response } from 'express'
+import { browserHash, cookieName, cookieOptions } from './browser-session'
+import { Sessions } from './sessions.service'
+import type { Principal } from '@teyar/shared-types'
+
 import { AccessGuard, Current, Public } from './access'
 
 class Login {
@@ -24,58 +27,48 @@ class Login {
 class Refresh {
   @ApiProperty() @IsString() @Length(64, 64) refreshToken!: string
 }
-const digest = (token: string) => createHash('sha256').update(token).digest('hex')
-
 @Controller('auth')
 class AuthController {
-  constructor(
-    private db: Database,
-    private jwt: JwtService,
-  ) {}
-  private async issue(userId: number): Promise<Tokens> {
-    const refreshToken = randomBytes(32).toString('hex')
-    const session = await this.db.session.create({
-      data: {
-        userId,
-        tokenHash: digest(refreshToken),
-        expiresAt: new Date(Date.now() + 7 * 86400000),
-      },
-    })
-    return { accessToken: this.jwt.sign({ sid: session.id }), refreshToken }
-  }
+  constructor(private sessions: Sessions) {}
   @Public()
   @Post('login')
   @HttpCode(200)
-  async login(@Body() body: Login) {
-    const user = await this.db.user.findUnique({ where: { email: body.email.toLowerCase() } })
-    if (!user?.active || !(await compare(body.password, user.passwordHash)))
-      throw new UnauthorizedException()
-    return this.issue(user.id)
+  login(@Body() body: Login) {
+    return this.sessions.signIn(body.email, body.password)
+  }
+  @Public()
+  @Post('browser')
+  @HttpCode(200)
+  async browser(
+    @Body() body: Login,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    if (req.get('X-Teyar-Client') !== 'web') throw new ForbiddenException()
+    const tokens = await this.sessions.signIn(body.email, body.password)
+    res.cookie(cookieName, tokens.refreshToken, cookieOptions)
+    return { authenticated: true }
+  }
+  @Public()
+  @Get('browser')
+  async restore(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    res.setHeader('Cache-Control', 'no-store')
+    const tokenHash = browserHash(req)
+    if (!tokenHash) return { user: null }
+    return { user: await this.sessions.current({ tokenHash }) }
   }
   @Public()
   @Post('refresh')
   @HttpCode(200)
-  async refresh(@Body() body: Refresh) {
-    const [session] = await this.db.session.updateManyAndReturn({
-      where: {
-        tokenHash: digest(body.refreshToken),
-        revokedAt: null,
-        expiresAt: { gt: new Date() },
-        user: { active: true },
-      },
-      data: { revokedAt: new Date() },
-    })
-    if (!session) throw new UnauthorizedException()
-    return this.issue(session.userId)
+  refresh(@Body() body: Refresh) {
+    return this.sessions.rotate(body.refreshToken)
   }
   @ApiBearerAuth()
   @Post('logout')
   @HttpCode(204)
-  async logout(@Current() user: Principal) {
-    await this.db.session.updateMany({
-      where: { userId: user.id, revokedAt: null },
-      data: { revokedAt: new Date() },
-    })
+  async logout(@Current() user: Principal, @Res({ passthrough: true }) res: Response) {
+    await this.sessions.revoke(user.id)
+    res.clearCookie(cookieName, cookieOptions)
   }
   @ApiBearerAuth() @Get('me') me(@Current() user: Principal) {
     return user
@@ -93,7 +86,7 @@ class AuthController {
       },
     }),
   ],
-  providers: [{ provide: APP_GUARD, useClass: AccessGuard }],
+  providers: [Sessions, { provide: APP_GUARD, useClass: AccessGuard }],
   controllers: [AuthController],
 })
 export class AuthModule {}

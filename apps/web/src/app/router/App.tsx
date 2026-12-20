@@ -1,0 +1,47 @@
+import { lazy, Suspense } from 'react'
+import { Navigate, useLocation } from 'react-router-dom'
+import { roleHome, roleNames } from '@/features/auth/domain/account'
+import { LoadingSpinner, ErrorState } from '@/shared/components/feedback/States'
+import { DashboardLayout } from '../layouts/DashboardLayout'
+import { useSession } from '../providers/session'
+import { navigation } from './navigation'
+const LoginPage = lazy(() =>
+  import('@/features/auth/presentation/LoginPage').then((m) => ({ default: m.LoginPage })),
+)
+const Dashboard = lazy(() =>
+  import('@/features/dashboard/presentation/Dashboard').then((m) => ({ default: m.Dashboard })),
+)
+export function App() {
+  const { pathname } = useLocation()
+  const session = useSession()
+  if (session.isPending) return <LoadingSpinner />
+  if (session.isError) return <ErrorState retry={session.refetch} />
+  const user = session.data
+  if (!user)
+    return pathname === '/login' ? (
+      <Suspense fallback={<LoadingSpinner />}>
+        <LoginPage />
+      </Suspense>
+    ) : (
+      <Navigate replace to="/login" />
+    )
+  const home = roleHome[user.role]
+  const page = navigation(user.role).find(
+    (item) => pathname === home + (item.slug ? '/' + item.slug : ''),
+  )
+  if (!page) return <Navigate replace to={home} />
+  return (
+    <DashboardLayout
+      user={user}
+      title={
+        page.slug
+          ? page.label
+          : 'لوحة ' + (user.role === 'SUBSCRIBER' ? 'المشترك' : roleNames[user.role])
+      }
+    >
+      <Suspense fallback={<LoadingSpinner />}>
+        <Dashboard user={user} page={page.slug} />
+      </Suspense>
+    </DashboardLayout>
+  )
+}

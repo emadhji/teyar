@@ -1,41 +1,18 @@
 import axios from 'axios'
-import { create } from 'zustand'
-import { QueryClient } from '@tanstack/react-query'
-import type { Health, Principal, Tokens, MeterSummary } from '@teyar/shared-types'
-
-export const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-export const useSession = create<{ tokens: Tokens | null }>(() => ({ tokens: null }))
-const http = axios.create({ baseURL: '/api', timeout: 10000 })
-http.interceptors.request.use((config) => {
-  const token = useSession.getState().tokens?.accessToken
-  if (token) config.headers.Authorization = 'Bearer ' + token
-  return config
+import type { Health, Principal, MeterSummary } from '@teyar/shared-types'
+export const http = axios.create({
+  baseURL: '/api',
+  timeout: 10000,
+  headers: { 'X-Teyar-Client': 'web' },
 })
 const get = async <T>(path: string) => (await http.get<T>(path)).data
 const post = async <T>(path: string, payload?: object) => (await http.post<T>(path, payload)).data
-function session(tokens: Tokens | null) {
-  queries.clear()
-  useSession.setState({ tokens })
-}
 
 export const api = {
   health: () => get<Health>('/health'),
-  async login(email: string, password: string) {
-    session(await post<Tokens>('/auth/login', { email, password }))
-  },
-  async refresh() {
-    const tokens = useSession.getState().tokens
-    if (!tokens) throw new Error('No session')
-    const renewed = await post<Tokens>('/auth/refresh', { refreshToken: tokens.refreshToken })
-    if (tokens === useSession.getState().tokens) session(renewed)
-  },
-  async logout() {
-    try {
-      await post('/auth/logout')
-    } finally {
-      session(null)
-    }
-  },
+  current: () => get<{ user: Principal | null }>('/auth/browser'),
+  login: (email: string, password: string) => post('/auth/browser', { email, password }),
+  logout: () => post('/auth/logout'),
   me: () => get<Principal>('/auth/me'),
   meters: () => get<MeterSummary[]>('/meters'),
   readings: (meterNo: string) =>

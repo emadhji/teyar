@@ -144,3 +144,23 @@ test('estimates use the tariff in PostgreSQL and distinguish missing closing dat
   })
   assert.equal(frozen.total, 36000)
 })
+test('browser session stays HttpOnly and scoped to the current role', async () => {
+  const headers = { 'content-type': 'application/json', 'x-teyar-client': 'web' }
+  const res = await fetch(base + '/auth/browser', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ email: 'user03@teyar.test', password: process.env.SEED_PASSWORD }),
+  })
+  assert.equal(res.status, 200)
+  assert.deepEqual(await res.json(), { authenticated: true })
+  const cookie = res.headers.get('set-cookie')
+  assert.match(cookie, /HttpOnly/)
+  assert.match(cookie, /SameSite=Strict/)
+  headers.cookie = cookie.split(';')[0]
+  assert.equal((await fetch(base + '/meters', { headers: { cookie: headers.cookie } })).status, 401)
+  const who = async () => (await (await fetch(base + '/auth/browser', { headers })).json()).user
+  assert.equal((await who()).role, 'SUBSCRIBER')
+  assert.equal((await fetch(base + '/users', { headers })).status, 403)
+  assert.equal((await fetch(base + '/auth/logout', { headers, method: 'POST' })).status, 204)
+  assert.equal(await who(), null)
+})

@@ -1,0 +1,141 @@
+.auth {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 100dvh;
+  background: var(--paper);
+}
+.auth-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 56px;
+  padding: clamp(24px, 4vw, 60px) clamp(26px, 5vw, 90px) 32px;
+}
+.login {
+  margin: auto;
+  display: grid;
+  gap: 22px;
+  width: min(100%, 430px);
+}
+.login h1 {
+  font-size: clamp(32px, 3vw, 40px);
+  margin-bottom: 10px;
+}
+.intro {
+  margin-bottom: 12px;
+}
+.login .control {
+  height: 54px;
+}
+.login > .btn {
+  height: 54px;
+  gap: 14px;
+  font-size: 1.07rem;
+}
+.options {
+  font-size: 0.9rem;
+  margin-top: -8px;
+}
+.text-link {
+  color: var(--accent);
+  font-weight: 600;
+}
+.text-link:hover {
+  text-decoration: underline;
+}
+.auth footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+.hero {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  background: var(--navy);
+  color: white;
+  overflow: hidden;
+}
+.hero-copy {
+  position: relative;
+  padding: clamp(65px, 12vh, 155px) 10% 0;
+}
+.hero-copy h2 {
+  font-size: clamp(36px, 4vw, 66px);
+  margin: 18px 0 10px;
+}
+.hero-copy span {
+  color: var(--yellow);
+}
+.hero-copy p {
+  color: #d7e3f2;
+  font-size: clamp(16px, 1.35vw, 22px);
+  max-width: 23em;
+  line-height: 1.85;
+}
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--yellow);
+  font-size: 1rem;
+  font-weight: 600;
+}
+.eyebrow:before {
+  content: '';
+  width: 36px;
+  height: 3px;
+  background: currentColor;
+}
+.city {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+@media (min-aspect-ratio: 8/5) {
+  .city {
+    max-height: none;
+    transform-origin: bottom;
+    transform: scaleY(0.8);
+  }
+  .hero-copy {
+    padding-top: 7vh;
+  }
+}
+@media (max-width: 850px) {
+  .hero {
+    display: none;
+  }
+  .auth {
+    display: block;
+  }
+  .auth-panel {
+    min-height: 100dvh;
+    max-width: 600px;
+    margin: auto;
+    gap: 48px;
+  }
+  .auth-panel .brand {
+    font-size: 1.7rem;
+  }
+  .brand img {
+    width: 39px;
+  }
+  .login {
+    gap: 18px;
+  }
+}
+.hero-copy p {
+  text-wrap: balance;
+}
+@media (min-aspect-ratio: 2/1) {
+  .city {
+    transform: scaleY(0.62);
+  }
+}
