@@ -16,7 +16,9 @@
     "format": "prettier --write \"{apps,packages,scripts}/**/*.{ts,tsx,json,mjs,cjs,css}\"",
     "storybook": "pnpm --filter @teyar/web storybook",
     "build:storybook": "pnpm --filter @teyar/web build:storybook",
-    "test:web": "pnpm --filter @teyar/web test"
+    "test:web": "pnpm --filter @teyar/web test",
+    "db:backup": "node --env-file=.env scripts/database.mjs backup",
+    "db:restore": "node --env-file=.env scripts/database.mjs restore"
   },
   "devDependencies": {
     "prettier": "^3.6.2",

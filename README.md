@@ -69,6 +69,7 @@ pnpm dev
 - [المعمارية ومسار البيانات](docs/architecture.md)
 - [قاعدة البيانات ومخطط العلاقات](docs/database.md)
 - [واجهات البرمجة وتجربة عملية](docs/api.md)
+- [تغيير الأسعار والنسخ والاستعادة والتشغيل](docs/operations.md)
 - [دليل المدير](docs/admin.md)
 - [دليل المحاسب](docs/accountant.md)
 - [دليل المشترك](docs/subscriber.md)

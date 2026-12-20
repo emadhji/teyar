@@ -1,3 +1,4 @@
+import { PriceEditor, type Preview } from './PriceEditor'
 import { useState } from 'react'
 import { Card } from '@/shared/components/ui/Card'
 import { Input } from '@/shared/components/forms/Input'
@@ -41,22 +42,62 @@ export function Registry({ data: d }: { data: Data }) {
   )
 }
 export function Tariffs({ data: d }: { data: Data }) {
+  const [preview, edit] = useState<Preview>(),
+    [message, notify] = useState('')
+  const [query, search] = useState('')
   const [meter, pick] = useState(d.meters[0]?.number),
     [tariff, set] = useState(d.tariffs[0]?.id)
   return (
     <>
-      <Card>
+      {preview && (
+        <PriceEditor
+          preview={preview}
+          close={() => edit(undefined)}
+          done={() => {
+            notify(
+              'تم تحديث أسعار ' + preview.tariff.name + ' · عدد العدادات ' + preview.meters.length,
+            )
+            edit(undefined)
+          }}
+        />
+      )}
+      <Card className="stack">
+        <Input
+          label="بحث باسم التعرفة أو رمزها"
+          value={query}
+          onChange={(e) => search(e.target.value)}
+        />
+        {message && (
+          <strong role="status" className="positive">
+            {message}
+          </strong>
+        )}
         <DataTable
-          columns={['الرمز', 'التعرفة', 'بداية الشريحة بالكيلوواط الساعي وسعر الوحدة']}
-          rows={d.tariffs.map((t) => [
-            t.code,
-            t.name,
-            t.tiers.map((tier) => (
-              <p key={tier.fromKwh}>
-                من {tier.fromKwh} · {money(tier.price)}
-              </p>
-            )),
-          ])}
+          key={query}
+          columns={['الرمز', 'التعرفة', 'بداية الشريحة بالكيلوواط الساعي وسعر الوحدة', 'الأسعار']}
+          rows={d.tariffs
+            .filter((t) => (t.name + t.code).toLowerCase().includes(query.trim().toLowerCase()))
+            .map((t) => [
+              t.code,
+              t.name,
+              t.tiers.map((tier) => (
+                <p key={tier.fromKwh}>
+                  من {tier.fromKwh} · {money(tier.price)}
+                </p>
+              )),
+              <button
+                className="text-link"
+                onClick={() => {
+                  notify('')
+                  edit({
+                    tariff: t,
+                    meters: d.meters.filter((m) => m.tariff.id === t.id).map((m) => m.number),
+                  })
+                }}
+              >
+                تعديل الأسعار
+              </button>,
+            ])}
         />
       </Card>
       <div className="two-col align-start">

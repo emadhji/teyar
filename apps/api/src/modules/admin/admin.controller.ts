@@ -1,3 +1,4 @@
+import { PriceChange, changePrices } from './prices'
 import {
   Body,
   Controller,
@@ -39,6 +40,15 @@ export class AdminController {
       if (e instanceof Prisma.PrismaClientKnownRequestError) throw new ConflictException()
       throw e
     }
+  }
+  @Post('tariffs/:id/prices')
+  async prices(
+    @Current() a: Principal,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() b: PriceChange,
+  ) {
+    await confirm(this.db, a.id, b.password)
+    return this.write(a, 'CHANGE_PRICES', (tx) => changePrices(tx, id, b))
   }
   @Get('settings')
   @Roles('ADMIN', 'ACCOUNTANT', 'SUBSCRIBER')

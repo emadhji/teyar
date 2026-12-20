@@ -24,3 +24,7 @@ export async function save(path: string, form: FormData) {
         : String(value)
   return (await http.post<{ created?: number; skipped?: number }>('/admin/' + path, body)).data
 }
+export const updatePrices = (
+  id: number,
+  body: { previous: number[]; prices: number[]; meters: string[]; password: string },
+) => http.post('/admin/tariffs/' + id + '/prices', body)

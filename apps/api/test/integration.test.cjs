@@ -369,3 +369,43 @@ test('admin generates drafts once from complete boundary readings only', async (
   assert.equal(bill.status, 'REVIEW')
   assert.equal(bill.total, 211000)
 })
+test('admin reprices all linked meters once, preserves every invoice and rejects stale previews', async () => {
+  const tariff = (await ok('/tariffs', admin)).find((t) => t.code === 'HOME')
+  const previous = tariff.tiers.map((t) => t.price)
+  const meters = (await ok('/meters', admin))
+    .filter((m) => m.tariffId === tariff.id)
+    .map((m) => m.number)
+  const body = {
+    password: process.env.SEED_PASSWORD,
+    previous,
+    meters,
+    prices: previous.map((p) => p + 10),
+  }
+  const path = '/admin/tariffs/' + tariff.id + '/prices'
+  const before = await ok('/invoices', admin)
+  assert.equal((await request(path, user, body)).status, 403)
+  assert.equal((await request(path, admin, { ...body, password: 'wrong' })).status, 403)
+  assert.equal((await request(path, admin, { ...body, meters: [] })).status, 409)
+  assert.equal((await request(path, admin, { ...body, prices: [0] })).status, 400)
+  assert.equal((await ok(path, admin, body)).count, meters.length)
+  assert.equal((await request(path, admin, body)).status, 409)
+  assert.deepEqual(await ok('/invoices', admin), before)
+  for (const meter of (await ok('/meters', admin)).filter((m) => meters.includes(m.number)))
+    assert.deepEqual(
+      meter.tariff.tiers.map((t) => t.price),
+      body.prices,
+    )
+})
+test('scheduled demo extends online meters only, bounded by date and cycle, without duplicates', async () => {
+  const { importDemo } = require('../dist/integrations/demo-readings')
+  const now = new Date('2026-07-04T12:00Z')
+  const before = await db.reading.count({ where: { meterNo: '100237' } })
+  assert.ok((await importDemo(db, now)) > 0)
+  assert.equal(await importDemo(db, now), 0)
+  assert.equal(await db.reading.count({ where: { meterNo: '100237' } }), before)
+  const newest = await db.reading.findFirst({
+    where: { meterNo: '100235' },
+    orderBy: { measuredAt: 'desc' },
+  })
+  assert.equal(newest.measuredAt.toISOString(), '2026-07-04T00:00:00.000Z')
+})

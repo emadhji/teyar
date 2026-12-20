@@ -1,3 +1,5 @@
+import { Input } from '@/shared/components/forms/Input'
+import { csvDownload } from '@/shared/infrastructure/csv'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Banknote, Undo2, ReceiptText, Wallet } from 'lucide-react'
@@ -26,14 +28,21 @@ export function Payments({ data }: { data: Region }) {
   const [from, setFrom] = useState(''),
     [to, setTo] = useState(''),
     [kind, set] = useState('')
+  const [query, search] = useState('')
   const rows = movements(data.bills).filter(
     (r) =>
+      [r.bill.meterNo, String(r.bill.id), r.reference].some((v) => v.includes(query.trim())) &&
       (!kind || r.kind === kind) &&
       (!from || r.at.slice(0, 10) >= from) &&
       (!to || r.at.slice(0, 10) <= to),
   )
   return (
     <Card className="stack">
+      <Input
+        label="بحث برقم العداد أو الفاتورة أو مرجع الحركة"
+        value={query}
+        onChange={(e) => search(e.target.value)}
+      />
       <div className="filters">
         <Select label="نوع الحركة" value={kind} onChange={(e) => set(e.target.value)}>
           <option value="">كل الحركات</option>
@@ -55,7 +64,7 @@ export function Payments({ data }: { data: Region }) {
       </div>
       <strong>صافي الحركات المعروضة · {money(rows.reduce((v, r) => v + r.amount, 0))}</strong>
       <DataTable
-        key={kind + from + to}
+        key={query + kind + from + to}
         columns={['التاريخ', 'النوع', 'الفاتورة', 'القيمة', 'المرجع']}
         rows={rows.map((r) => [
           date(r.at),
@@ -78,29 +87,10 @@ export function Reports({ data }: { data: Region }) {
     .map((c) => ({ id: c.id, ...totals(bills.filter((b) => b.cycleId === c.id)) }))
   const columns = ['الدورة', 'قيمة الفواتير', 'السداد', 'الاسترداد', 'الصافي', 'المتبقي']
   function download() {
-    const csv = [
+    csvDownload('teyar-' + (cycle || 'cycles'), [
       columns,
       ...rows.map((r) => [r.id, r.issued, r.paid, r.refunded, r.net, r.outstanding]),
-    ]
-      .map((row) =>
-        row
-          .map(
-            (v) =>
-              '"' +
-              String(v)
-                .replace(/^([=+@-])/, "'$1")
-                .replaceAll('"', '""') +
-              '"',
-          )
-          .join(','),
-      )
-      .join('\r\n')
-    const url = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }))
-    const a = document.createElement('a')
-    a.href = url
-    a.download = 'teyar-' + (cycle || 'cycles') + '.csv'
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    ])
   }
   return (
     <>

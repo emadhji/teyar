@@ -1,3 +1,4 @@
+import { Input } from '@/shared/components/forms/Input'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Card } from '@/shared/components/ui/Card'
@@ -37,6 +38,7 @@ export function Invoices() {
     [selected, set] = useState(''),
     [from, setFrom] = useState(''),
     [to, setTo] = useState('')
+  const [query, search] = useState('')
   const [pay, setPay] = useState(false)
   const bills = useBills(),
     wallet = useWallet()
@@ -76,12 +78,18 @@ export function Invoices() {
           )
         const filtered = list.filter(
           (b) =>
+            [b.cycleId, String(b.id), b.meterNo].some((v) => v.includes(query.trim())) &&
             (!selected || status(b) === selected) &&
             (!from || b.issuedAt.slice(0, 10) >= from) &&
             (!to || b.issuedAt.slice(0, 10) <= to),
         )
         return (
           <Card className="stack">
+            <Input
+              label="بحث برقم الفاتورة أو العداد أو الدورة"
+              value={query}
+              onChange={(e) => search(e.target.value)}
+            />
             <div className="filters">
               <Select label="الحالة" value={selected} onChange={(e) => set(e.target.value)}>
                 <option value="">كل الحالات</option>
@@ -102,7 +110,7 @@ export function Invoices() {
                 onChange={(e) => setTo(e.target.value)}
               />
             </div>
-            <BillList key={selected + from + to} bills={filtered} />
+            <BillList key={query + selected + from + to} bills={filtered} />
           </Card>
         )
       }}

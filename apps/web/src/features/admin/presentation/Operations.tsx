@@ -1,3 +1,5 @@
+import { Button } from '@/shared/components/ui/Button'
+import { csvDownload } from '@/shared/infrastructure/csv'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Card } from '@/shared/components/ui/Card'
@@ -116,6 +118,21 @@ export function Settings({ data: d }: { data: Data }) {
 }
 export function Overview({ data: d, home }: { data: Data; home: boolean }) {
   const [cycle, set] = useState('')
+  const [area, select] = useState('')
+  const rows = regions(d, cycle).filter((r) => !area || r.name === area)
+  const meters = new Set(d.meters.filter((m) => !area || m.area.name === area).map((m) => m.number))
+  const columns = [
+    'المنطقة',
+    'العدادات',
+    'قيمة الفواتير',
+    'السداد',
+    'الاسترداد',
+    'الصافي',
+    'المتبقي',
+    'نسبة السداد',
+  ]
+  const rate = (paid: number, total: number) =>
+    total ? Math.round((paid * 1000) / total) / 10 + '٪' : '—'
   return (
     <>
       {home ? (
@@ -147,25 +164,50 @@ export function Overview({ data: d, home }: { data: Data; home: boolean }) {
           </Card>
         </div>
       ) : (
-        <CycleFilter cycles={d.cycles} value={cycle} set={set} />
+        <Card className="stack">
+          <div className="two-col">
+            <CycleFilter cycles={d.cycles} value={cycle} set={set} />
+            <Select label="المنطقة" value={area} onChange={(e) => select(e.target.value)}>
+              <option value="">كل المناطق</option>
+              {d.areas.map((a) => (
+                <option key={a.id}>{a.name}</option>
+              ))}
+            </Select>
+          </div>
+          <small>نسبة السداد تقارن المبالغ المدفوعة قبل الاسترداد بقيمة الفواتير الصادرة.</small>
+          <Button
+            variant="secondary"
+            onClick={() =>
+              csvDownload('teyar-regions-' + (cycle || 'all'), [
+                ['الدورة', ...columns],
+                ...rows.map((r) => [
+                  cycle || 'جميع الدورات',
+                  r.name,
+                  r.count,
+                  r.issued,
+                  r.paid,
+                  r.refunded,
+                  r.net,
+                  r.outstanding,
+                  rate(r.paid, r.issued),
+                ]),
+              ])
+            }
+          >
+            تنزيل التقرير CSV
+          </Button>
+        </Card>
       )}
       <MoneyStats bills={d.bills.filter((b) => !cycle || cycle === b.cycleId)} />
       <Card>
         <h2>مقارنة المناطق</h2>
         <DataTable
-          columns={[
-            'المنطقة',
-            'العدادات',
-            'قيمة الفواتير',
-            'السداد',
-            'الاسترداد',
-            'الصافي',
-            'المتبقي',
-          ]}
-          rows={regions(d, cycle).map((r) => [
+          columns={columns}
+          rows={rows.map((r) => [
             r.name,
             r.count,
             ...[r.issued, r.paid, r.refunded, r.net, r.outstanding].map(money),
+            rate(r.paid, r.issued),
           ])}
         />
       </Card>

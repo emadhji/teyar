@@ -1,7 +1,7 @@
 import type { MeterSummary } from '@teyar/shared-types'
 export type Meter = MeterSummary & {
   budget: number | null
-  tariff: { name: string; tiers: { fromKwh: number; price: number }[] }
+  tariff: { id?: number; name: string; tiers: { fromKwh: number; price: number }[] }
 }
 export type Cycle = { id: string; startsAt: string; endsAt: string; dueAt: string }
 export type Reading = { measuredAt: string; kwh: string }
