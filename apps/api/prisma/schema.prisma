@@ -158,6 +158,8 @@ model TariffTier {
 }
 
 model Invoice {
+  reviewNote   String?
+  reviewedAt   DateTime?
   id           Int           @id @default(autoincrement())
   meterNo      String
   meter        Meter         @relation(fields: [meterNo], references: [number])
@@ -203,6 +205,7 @@ model Wallet {
 }
 
 model WalletTransaction {
+  refund       Refund?
   id           Int       @id @default(autoincrement())
   walletId     Int
   wallet       Wallet    @relation(fields: [walletId], references: [subscriberId])
@@ -220,6 +223,7 @@ model WalletTransaction {
 }
 
 model Payment {
+  refund    Refund?
   id        Int               @id @default(autoincrement())
   invoiceId Int               @unique
   invoice   Invoice           @relation(fields: [invoiceId], references: [id])
@@ -232,6 +236,7 @@ model Payment {
 }
 
 model Objection {
+  refund     Refund?
   attachment Attachment?
   history    Json        @default("[]")
   id         Int         @id @default(autoincrement())
@@ -292,4 +297,16 @@ model Attachment {
   extension   String
 
   @@map("objection_files")
+}
+
+model Refund {
+  paymentId   Int               @id
+  payment     Payment           @relation(fields: [paymentId], references: [id])
+  objectionId Int               @unique
+  objection   Objection         @relation(fields: [objectionId], references: [id])
+  entryId     Int               @unique
+  entry       WalletTransaction @relation(fields: [entryId], references: [id])
+  createdAt   DateTime          @default(now())
+
+  @@map("refunds")
 }

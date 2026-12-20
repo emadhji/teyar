@@ -6,7 +6,7 @@ import { Invoices } from './billing/Invoices'
 import { Notifications } from './account/Notifications'
 import { Profile } from './account/Profile'
 import { Tickets } from './support/Tickets'
-import './subscriber.css'
+import '@/shared/design-system/portal.css'
 export default function Subscriber({ page }: { page: string }) {
   const [params] = useSearchParams()
   switch (page) {

@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { UsageSummary } from './energy/EnergyPanel'
 import { TicketTimeline } from './support/Tickets'
 import { BillList } from './billing/Invoices'
-import './subscriber.css'
+import '@/shared/design-system/portal.css'
 const client = new QueryClient()
 const cycle = { id: '2026-04', startsAt: '2026-04-01', endsAt: '2026-05-01', dueAt: '2026-05-15' }
 const meta = {

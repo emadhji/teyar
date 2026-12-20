@@ -25,6 +25,9 @@ erDiagram
   subscribers ||--o| wallets : holds
   wallets ||--o{ wallet_transactions : records
   wallet_transactions ||--o| payments : funds
+  payments ||--o| refunds : reversed
+  wallet_transactions ||--o| refunds : credits
+  objections ||--o| refunds : authorizes
   invoices ||--o{ objections : disputed
   objections ||--o| objection_files : includes
   meters ||--o{ fault_reports : concerns
@@ -35,3 +38,4 @@ erDiagram
 - لا يتكرر توقيت القياس للعداد نفسه. غياب قراءة الحد يمنع التهيئة من إنشاء فاتورة ناقصة.
 - يمنع PostgreSQL الرصيد السالب والمبالغ السالبة وتكرار دفعة الفاتورة. ترفض مشغلات قاعدة البيانات تعديل أو حذف صفوف سجل المحفظة وسجل التدقيق.
 - يتبع الاعتراض مالك الفاتورة والبلاغ مالك العداد. نقل ملكية العدادات مستبعد من هذه المرحلة ويتطلب حفظ تاريخ الاشتراك قبل دعمه.
+- يربط [ترحيل المحاسب](../apps/api/prisma/migrations/20260703000000_accountant/migration.sql) كل استرداد بدفعة واعتراض وحركة ائتمان فريدة. يمنع مشغّل قاعدة البيانات حذف الاسترداد أو تعديله. يحفظ الترحيل ملاحظة المراجعة الداخلية وتاريخها في الفاتورة.

@@ -130,7 +130,7 @@ function Preferences({ account }: { account: Account }) {
         }}
       />
       <Switch
-        label="تأكيد استقبال الاعتراضات والبلاغات"
+        label="متابعة الاعتراضات واستقبال البلاغات"
         checked={support}
         onChange={(e) => {
           setSupport(e.target.checked)

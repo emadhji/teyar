@@ -1,5 +1,6 @@
 import { notify } from '../accounts/notify'
 import {
+  Body,
   Controller,
   Get,
   Module,
@@ -9,11 +10,20 @@ import {
   Post,
 } from '@nestjs/common'
 import { calculate } from './charges'
-import { ApiBearerAuth } from '@nestjs/swagger'
+import { Transform } from 'class-transformer'
+import { IsString, Length } from 'class-validator'
+import { ApiBearerAuth, ApiProperty } from '@nestjs/swagger'
 import type { Principal } from '@teyar/shared-types'
 import { Database } from '../../database/database.module'
 import { Current, meterScope, Roles } from '../auth/access'
 
+class Review {
+  @ApiProperty()
+  @IsString()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @Length(5, 1000)
+  note!: string
+}
 @ApiBearerAuth()
 @Controller()
 class BillingController {
@@ -67,11 +77,27 @@ class BillingController {
       include: {
         items: { orderBy: { id: 'asc' } },
         cycle: true,
-        payment: true,
+        payment: { include: { refund: true } },
         opening: true,
         closing: true,
       },
+      omit: { reviewNote: user.role === 'SUBSCRIBER', reviewedAt: user.role === 'SUBSCRIBER' },
       orderBy: [{ cycle: { endsAt: 'desc' } }, { id: 'asc' }],
+    })
+  }
+  @Roles('ACCOUNTANT', 'ADMIN')
+  @Post('invoices/:id/review')
+  review(@Current() user: Principal, @Param('id', ParseIntPipe) id: number, @Body() body: Review) {
+    return this.db.$transaction(async (tx) => {
+      const result = await tx.invoice.updateMany({
+        where: { id, status: 'REVIEW', meter: meterScope(user) },
+        data: { status: 'DRAFT', reviewNote: body.note, reviewedAt: new Date() },
+      })
+      if (!result.count) throw new NotFoundException('No eligible review')
+      await tx.auditLog.create({
+        data: { actorId: user.id, action: 'REVIEW', target: 'invoice:' + id },
+      })
+      return { id, status: 'DRAFT' }
     })
   }
   @Roles('ACCOUNTANT', 'ADMIN')

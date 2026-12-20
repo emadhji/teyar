@@ -1,3 +1,4 @@
+import { DecisionsController } from './decisions.controller'
 import {
   Body,
   Controller,
@@ -126,5 +127,5 @@ class SupportController {
     })
   }
 }
-@Module({ controllers: [SupportController] })
+@Module({ controllers: [SupportController, DecisionsController] })
 export class SupportModule {}

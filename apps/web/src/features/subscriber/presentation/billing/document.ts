@@ -7,6 +7,7 @@ export interface DocumentData {
   total: number
 }
 export function status(b: Bill) {
+  if (b.payment?.refund) return 'مستردة'
   return b.status === 'PAID'
     ? 'مدفوعة'
     : b.cycle.dueAt.slice(0, 10) < new Date().toISOString().slice(0, 10)
@@ -28,6 +29,7 @@ export function billDocument(b: Bill, receipt = false): DocumentData {
             ['رقم الإيصال', payment.receipt],
             ['تاريخ السداد', date(payment.paidAt)],
             ['طريقة الدفع', 'المحفظة الإلكترونية'],
+            ...(payment.refund ? [['تاريخ الاسترداد الكامل', date(payment.refund.createdAt)]] : []),
           ]
         : [
             ['تاريخ الإصدار', date(b.issuedAt)],
@@ -54,6 +56,12 @@ export function transactionDocument(e: Entry): DocumentData {
       ['رقم الحركة', String(e.id)],
       ['التاريخ', date(e.createdAt)],
       ['الرصيد بعد الحركة', money(e.balanceAfter)],
+      ...(e.refund
+        ? ([
+            ['رقم الفاتورة', String(e.refund.payment.invoiceId)],
+            ['رقم الاعتراض', String(e.refund.objectionId)],
+          ] as [string, string][])
+        : []),
       ...(e.payment
         ? ([
             ['رقم الفاتورة', String(e.payment.invoiceId)],

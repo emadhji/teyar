@@ -36,7 +36,16 @@ class FinanceController {
   wallet(@Current() user: Principal) {
     return this.db.wallet.findUnique({
       where: { subscriberId: user.id },
-      include: { entries: { orderBy: { id: 'desc' }, take: 100, include: { payment: true } } },
+      include: {
+        entries: {
+          orderBy: { id: 'desc' },
+          take: 100,
+          include: {
+            payment: true,
+            refund: { select: { objectionId: true, payment: { select: { invoiceId: true } } } },
+          },
+        },
+      },
     })
   }
   @Post('wallet/topups')
@@ -76,7 +85,7 @@ class FinanceController {
   payments(@Current() user: Principal) {
     return this.db.payment.findMany({
       where: { invoice: { meter: meterScope(user) } },
-      include: { entry: { select: { amount: true } } },
+      include: { entry: { select: { amount: true } }, refund: true },
       orderBy: { paidAt: 'desc' },
     })
   }

@@ -85,7 +85,7 @@ export function Invoices() {
             <div className="filters">
               <Select label="الحالة" value={selected} onChange={(e) => set(e.target.value)}>
                 <option value="">كل الحالات</option>
-                {['مدفوعة', 'مستحقة', 'متأخرة'].map((s) => (
+                {['مستردة', 'مدفوعة', 'مستحقة', 'متأخرة'].map((s) => (
                   <option key={s}>{s}</option>
                 ))}
               </Select>

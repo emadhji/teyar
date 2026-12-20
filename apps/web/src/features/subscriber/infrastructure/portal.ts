@@ -1,3 +1,4 @@
+import { downloadAttachment } from '@/shared/infrastructure/attachment'
 import { isAxiosError } from 'axios'
 import { api, http } from '@/shared/infrastructure/api'
 import type {
@@ -43,15 +44,7 @@ export const portal = {
   read: (id: number) => post('/account/notifications/' + id + '/read'),
   submit: (kind: string, form: FormData) =>
     post<Ticket>('/' + kind, kind === 'faults' ? Object.fromEntries(form) : form),
-  attachment: async (id: number, extension: string) => {
-    const response = await http.get('/objections/' + id + '/attachment', { responseType: 'blob' })
-    const url = URL.createObjectURL(response.data),
-      a = document.createElement('a')
-    a.href = url
-    a.download = 'objection-' + id + '.' + extension
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
-  },
+  attachment: downloadAttachment,
 }
 export function explain(error: unknown) {
   if (!isAxiosError(error)) return error instanceof Error ? error.message : 'تعذّر إتمام الطلب.'

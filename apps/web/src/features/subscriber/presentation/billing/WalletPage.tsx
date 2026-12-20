@@ -92,7 +92,7 @@ export function Payments() {
                   b.meterNo,
                   money(b.total),
                   <button className="text-link" onClick={() => set({ id: String(b.id) })}>
-                    عرض الإيصال
+                    {b.payment?.refund ? 'إيصال · مستردة' : 'عرض الإيصال'}
                   </button>,
                 ])}
               />

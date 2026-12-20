@@ -1,0 +1,11 @@
+.review-link {
+  color: var(--yellow);
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.panel.stack p,
+.panel.stack small,
+.scroll td small {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}

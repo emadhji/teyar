@@ -14,6 +14,9 @@
 | GET | /meters/{number}/estimate/{cycle} | تقدير حتى آخر قراءة مع حالة اكتمال البيانات |
 | GET | /cycles و /tariffs | جميع المستخدمين المسجلين |
 | GET | /invoices و /payments | حسب الصلاحية والمنطقة، وتختفي المسودات عن المشترك |
+| POST | /invoices/{id}/review | المحاسب ضمن منطقته أو المدير، تحويل REVIEW إلى DRAFT مع ملاحظة داخلية note من 5 إلى 1000 محرف |
+| POST | /objections/{id}/start | المحاسب ضمن منطقته أو المدير، من OPEN إلى IN_PROGRESS |
+| POST | /objections/{id}/decide | من IN_PROGRESS فقط، مع password وreason من 5 إلى 1000 محرف وaction بقيمة RESOLVE أو REJECT أو REFUND |
 | POST | /invoices/{id}/approve | المحاسب ضمن منطقته أو المدير، للمسودات فقط |
 | GET | /wallet | محفظة المشترك وآخر 100 حركة |
 | POST | /wallet/topups | المشترك، مبلغ صحيح من 1 إلى مليون وطلب UUID فريد |

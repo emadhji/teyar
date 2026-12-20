@@ -29,6 +29,15 @@ export function navigation(role: Role) {
       { slug: 'profile', label: 'الملف الشخصي', icon: UserRound },
       { slug: 'settings', label: 'الإعدادات', icon: Settings },
     ]
+  if (role === 'ACCOUNTANT')
+    return [
+      home,
+      { slug: 'meters', label: 'العدادات والقراءات', icon: Gauge },
+      { slug: 'invoices', label: 'الفواتير', icon: ReceiptText },
+      { slug: 'objections', label: 'الاعتراضات', icon: MessageSquareText },
+      { slug: 'payments', label: 'السداد والاسترداد', icon: CreditCard },
+      { slug: 'reports', label: 'التقارير المالية', icon: ChartSpline },
+    ]
   return [
     home,
     { slug: 'meters', label: 'العدادات', icon: Gauge },

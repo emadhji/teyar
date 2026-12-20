@@ -226,3 +226,72 @@ test('subscriber controls: preferences, attachments, ownership and password chan
   await ok('/account/password', token, { password, next: randomUUID() })
   assert.equal((await request('/account', token)).status, 401)
 })
+
+test('review stays hidden until separately approved by staff in scope', async () => {
+  const b = await db.invoice.findFirstOrThrow({
+    where: { status: 'REVIEW' },
+    include: { meter: { include: { subscriber: { include: { user: true } } } } },
+  })
+  const staff = await db.user.findFirstOrThrow({
+    where: { areaId: b.meter.areaId, role: 'ACCOUNTANT' },
+  })
+  const token = (await login(staff.email.split('@')[0])).accessToken
+  const owner = (await login(b.meter.subscriber.user.email.split('@')[0])).accessToken
+  const path = '/invoices/' + b.id
+  assert.equal((await request(path + '/approve', token, {})).status, 404)
+  const note = 'تم التحقق من القراءتين'
+  assert.equal((await request(path + '/review', owner, { note })).status, 403)
+  assert.equal((await request(path + '/review', token, { note: '  ' })).status, 400)
+  await ok(path + '/review', token, { note })
+  assert.equal(
+    (await ok('/invoices', owner)).some((x) => x.id === b.id),
+    false,
+  )
+  assert.equal((await ok('/invoices', token)).find((x) => x.id === b.id).reviewNote, note)
+  await ok(path + '/approve', token, {})
+  assert.equal((await ok('/invoices', owner)).find((x) => x.id === b.id).reviewNote, undefined)
+})
+test('concurrent objections refund once and preserve the original receipt', async () => {
+  const password = process.env.SEED_PASSWORD
+  const user = (await login('user05')).accessToken
+  const bill = (await ok('/invoices', user))[0]
+  await ok('/wallet/topups', user, { amount: bill.total, requestId: randomUUID(), password })
+  const payment = await ok('/invoices/' + bill.id + '/pay', user, { password })
+  const open = () => ok('/objections', user, { invoiceId: bill.id, reason: 'طلب مراجعة المبلغ' })
+  const pair = await Promise.all([open(), open()])
+  const paths = pair.map((t) => '/objections/' + t.id)
+  const other = (await login('accountant2')).accessToken
+  const body = { action: 'REFUND', reason: 'تأكيد الاسترداد', password }
+  assert.equal((await request(paths[0] + '/start', other, {})).status, 404)
+  assert.equal((await request(paths[0] + '/start', user, {})).status, 403)
+  assert.equal((await request(paths[0] + '/decide', accountant, body)).status, 404)
+  for (const path of paths) await ok(path + '/start', accountant, {})
+  assert.equal((await request(paths[0] + '/decide', other, body)).status, 404)
+  assert.equal(
+    (await request(paths[0] + '/decide', accountant, { ...body, password: 'incorrect' })).status,
+    403,
+  )
+  const before = await ok('/wallet', user)
+  const results = await Promise.all(paths.map((p) => request(p + '/decide', accountant, body)))
+  assert.deepEqual(results.map((r) => r.status).sort(), [201, 409])
+  const after = await ok('/wallet', user)
+  assert.equal(after.balance, before.balance + bill.total)
+  assert.equal(after.entries[0].refund.payment.invoiceId, bill.id)
+  assert.equal(after.entries.length, before.entries.length + 1)
+  const paid = (await ok('/invoices', user)).find((b) => b.id === bill.id)
+  assert.equal(paid.payment.receipt, payment.receipt)
+  assert.equal(paid.payment.refund.entryId, after.entries[0].id)
+  const done = results.findIndex((r) => r.ok)
+  assert.equal((await request(paths[done] + '/decide', accountant, body)).status, 404)
+  await ok(paths[1 - done] + '/decide', accountant, { ...body, action: 'REJECT' })
+  const tickets = await ok('/objections', user)
+  assert.equal(tickets.find((t) => t.id === pair[done].id).history.length, 3)
+  assert.equal(tickets.find((t) => t.id === pair[1 - done].id).state, 'REJECTED')
+  const unpaid = (await ok('/invoices', user)).find((b) => !b.payment)
+  const ticket = await ok('/objections', user, { invoiceId: unpaid.id, reason: 'مراجعة القراءة' })
+  const path = '/objections/' + ticket.id
+  await ok(path + '/start', accountant, {})
+  assert.equal((await request(path + '/decide', accountant, body)).status, 409)
+  await ok(path + '/decide', accountant, { ...body, action: 'RESOLVE' })
+  assert.equal((await ok('/wallet', user)).balance, after.balance)
+})
