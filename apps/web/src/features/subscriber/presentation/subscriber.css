@@ -1,0 +1,225 @@
+.two-col,
+.filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s5);
+}
+.filters {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s4);
+}
+.align-start {
+  align-items: start;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+  min-width: 0;
+}
+.stack > .between,
+.stack > .field,
+.stack > h2 {
+  margin-bottom: 0;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+}
+.actions > .btn {
+  white-space: normal;
+  text-align: center;
+}
+.balance {
+  position: relative;
+  overflow: hidden;
+  color: white;
+  background: radial-gradient(ellipse at 2% 12%, var(--blue), transparent 74%), var(--navy);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+  justify-content: space-between;
+}
+.balance::before {
+  content: '';
+  position: absolute;
+  inset: auto auto 60% -80px;
+  width: 230px;
+  height: 135px;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px,
+    0 0 0 12px var(--navy),
+    0 0 0 13px,
+    0 0 0 24px var(--navy),
+    0 0 0 25px,
+    0 0 0 36px var(--navy),
+    0 0 0 37px;
+  transform: rotate(-30deg);
+  opacity: 0.11;
+  pointer-events: none;
+}
+.balance > * {
+  position: relative;
+}
+.balance > .between,
+.balance > h2 {
+  margin: 0;
+}
+.balance h2 {
+  font-size: clamp(1.7rem, 2.4vw, 2.3rem);
+}
+.balance.light {
+  color: var(--ink);
+  background: var(--paper);
+}
+.balance.light:before {
+  display: none;
+}
+.balance:not(.light) svg {
+  color: var(--yellow);
+}
+.balance:not(.light) .btn svg {
+  color: var(--navy);
+}
+.facts > div,
+.budget {
+  padding: var(--s4);
+  background: var(--soft);
+  border-radius: var(--radius);
+}
+.facts strong {
+  display: block;
+  font-size: 1.28rem;
+  margin-top: var(--s2);
+}
+.detail {
+  padding-block: var(--s3);
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.detail span {
+  color: var(--muted);
+}
+.detail strong {
+  font-weight: 600;
+  max-width: 100%;
+}
+.printable {
+  color: var(--ink);
+}
+.printable small {
+  display: block;
+  margin-top: var(--s3);
+}
+.budget progress {
+  accent-color: var(--positive);
+  width: 100%;
+  height: 11px;
+}
+.budget:has(progress[value='100']) progress {
+  accent-color: var(--negative);
+}
+.ticket {
+  border-top: 1px solid var(--line);
+  padding-block: var(--s5);
+  overflow-wrap: anywhere;
+}
+.ticket li {
+  border-inline-start: 3px solid var(--yellow);
+  padding-inline-start: var(--s3);
+  margin-block: var(--s2);
+}
+.field textarea,
+.field input[type='file'] {
+  font: inherit;
+  font-weight: 400;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--s3);
+  width: 100%;
+  background: var(--paper);
+  min-width: 0;
+}
+.field input::file-selector-button {
+  background: var(--soft);
+  padding: var(--s2);
+  border-radius: var(--s2);
+  margin-inline-end: var(--s2);
+  cursor: pointer;
+}
+.field select,
+.field,
+.stack > * {
+  min-width: 0;
+}
+@media (min-width: 881px) and (max-width: 1080px), (max-width: 740px) {
+  .two-col,
+  .filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .actions .btn {
+    flex: auto;
+    font-size: 0.88rem;
+    padding-inline: 12px;
+  }
+  .facts {
+    gap: var(--s2);
+  }
+  .facts > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s2);
+    flex-wrap: wrap;
+  }
+  .facts strong {
+    font-size: 1rem;
+    margin: 0;
+  }
+}
+@media print {
+  body,
+  html {
+    background: white !important;
+    color: black !important;
+    overflow: visible !important;
+  }
+  body * {
+    visibility: hidden;
+  }
+  body:has(.modal .printable) #root,
+  .overlay,
+  .workspace > aside,
+  .desk > header {
+    display: none !important;
+  }
+  .modal,
+  .workspace,
+  .desk,
+  .desk main,
+  .panel {
+    display: block !important;
+    position: static !important;
+    max-height: none !important;
+    overflow: visible !important;
+    transform: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: white !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+  .printable,
+  .printable * {
+    visibility: visible !important;
+    color: black !important;
+  }
+  .printable {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    direction: rtl;
+  }
+}

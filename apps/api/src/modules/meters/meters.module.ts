@@ -13,7 +13,11 @@ class MetersController {
     return this.db.meter.findMany({
       where: meterScope(user),
       orderBy: { number: 'asc' },
-      include: { area: true, readings: { orderBy: { measuredAt: 'desc' }, take: 1 } },
+      include: {
+        area: true,
+        tariff: { include: { tiers: { orderBy: { fromKwh: 'asc' } } } },
+        readings: { orderBy: { measuredAt: 'desc' }, take: 1 },
+      },
     })
   }
   @Get(':number/readings')

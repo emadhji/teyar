@@ -48,6 +48,9 @@ model Area {
 }
 
 model User {
+  phone         String?
+  notifyFinance Boolean             @default(true)
+  notifySupport Boolean             @default(true)
   id            Int                 @id @default(autoincrement())
   email         String              @unique
   name          String
@@ -68,6 +71,7 @@ model User {
 }
 
 model Session {
+  createdAt DateTime? @default(now())
   id        String    @id @default(uuid())
   userId    Int
   user      User      @relation(fields: [userId], references: [id])
@@ -90,6 +94,7 @@ model Subscriber {
 }
 
 model Meter {
+  budget       Int?
   number       String        @id
   subscriberId Int
   subscriber   Subscriber    @relation(fields: [subscriberId], references: [id])
@@ -227,19 +232,24 @@ model Payment {
 }
 
 model Objection {
-  id        Int         @id @default(autoincrement())
-  invoiceId Int
-  invoice   Invoice     @relation(fields: [invoiceId], references: [id])
-  reason    String
-  state     TicketState @default(OPEN)
-  decision  String?
-  createdAt DateTime    @default(now())
+  attachment Attachment?
+  history    Json        @default("[]")
+  id         Int         @id @default(autoincrement())
+  invoiceId  Int
+  invoice    Invoice     @relation(fields: [invoiceId], references: [id])
+  reason     String
+  state      TicketState @default(OPEN)
+  decision   String?
+  createdAt  DateTime    @default(now())
 
   @@index([invoiceId])
   @@map("objections")
 }
 
 model FaultReport {
+  category    String      @default("أخرى")
+  decision    String?
+  history     Json        @default("[]")
   id          Int         @id @default(autoincrement())
   meterNo     String
   meter       Meter       @relation(fields: [meterNo], references: [number])
@@ -273,4 +283,13 @@ model AuditLog {
 
   @@index([actorId, createdAt])
   @@map("audit_logs")
+}
+
+model Attachment {
+  objectionId Int       @id
+  objection   Objection @relation(fields: [objectionId], references: [id])
+  content     Bytes
+  extension   String
+
+  @@map("objection_files")
 }

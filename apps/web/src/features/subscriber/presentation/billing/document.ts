@@ -1,0 +1,65 @@
+import type { Bill, Entry } from '../../domain/models'
+import { date, money, number } from '@/shared/format'
+export interface DocumentData {
+  title: string
+  file: string
+  lines: [string, string][]
+  total: number
+}
+export function status(b: Bill) {
+  return b.status === 'PAID'
+    ? 'مدفوعة'
+    : b.cycle.dueAt.slice(0, 10) < new Date().toISOString().slice(0, 10)
+      ? 'متأخرة'
+      : 'مستحقة'
+}
+export function billDocument(b: Bill, receipt = false): DocumentData {
+  const payment = receipt ? b.payment : null
+  return {
+    title: payment ? 'إيصال سداد' : 'فاتورة كهرباء',
+    file: (payment ? 'receipt-' : 'invoice-') + b.id,
+    total: b.total,
+    lines: [
+      ['رقم الفاتورة', String(b.id)],
+      ['رقم العداد', b.meterNo],
+      ['الدورة', b.cycleId],
+      ...((payment
+        ? [
+            ['رقم الإيصال', payment.receipt],
+            ['تاريخ السداد', date(payment.paidAt)],
+            ['طريقة الدفع', 'المحفظة الإلكترونية'],
+          ]
+        : [
+            ['تاريخ الإصدار', date(b.issuedAt)],
+            ['تاريخ الاستحقاق', date(b.cycle.dueAt)],
+            ['الحالة', status(b)],
+            ['القراءة السابقة', b.opening.kwh],
+            ['القراءة النهائية', b.closing.kwh],
+            ['الاستهلاك', b.kwh + ' ك.و.س'],
+            ...b.items.map((item, i) => [
+              'الشريحة ' + (i + 1),
+              number(Number(item.kwh)) + ' × ' + number(item.price) + ' = ' + money(item.amount),
+            ]),
+          ]) as [string, string][]),
+    ],
+  }
+}
+export const entryName = { TOPUP: 'شحن', PAYMENT: 'سداد', REFUND: 'استرداد' }
+export function transactionDocument(e: Entry): DocumentData {
+  return {
+    title: 'إيصال ' + entryName[e.kind],
+    file: 'transaction-' + e.id,
+    total: e.amount,
+    lines: [
+      ['رقم الحركة', String(e.id)],
+      ['التاريخ', date(e.createdAt)],
+      ['الرصيد بعد الحركة', money(e.balanceAfter)],
+      ...(e.payment
+        ? ([
+            ['رقم الفاتورة', String(e.payment.invoiceId)],
+            ['رقم الإيصال', e.payment.receipt],
+          ] as [string, string][])
+        : []),
+    ],
+  }
+}

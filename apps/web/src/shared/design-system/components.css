@@ -117,6 +117,7 @@ small {
   stroke-width: 1.8;
 }
 .field {
+  grid-template-columns: minmax(0, 1fr);
   display: grid;
   gap: var(--s2);
   font-weight: 600;

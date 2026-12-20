@@ -25,7 +25,9 @@ export function ConsumptionChart({ data }: { data: { cycle: string; kwh: number 
           <CartesianGrid vertical={false} stroke="var(--line)" strokeDasharray="4 5" />
           <XAxis
             dataKey="cycle"
-            tickFormatter={(v) => String(v).slice(2).replace('-', '/')}
+            tickFormatter={(v) =>
+              String(v).length === 7 ? String(v).slice(2).replace('-', '/') : String(v)
+            }
             tickMargin={8}
             tickLine={false}
             axisLine={false}

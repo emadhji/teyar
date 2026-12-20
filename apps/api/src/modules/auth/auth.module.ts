@@ -55,7 +55,7 @@ class AuthController {
     res.setHeader('Cache-Control', 'no-store')
     const tokenHash = browserHash(req)
     if (!tokenHash) return { user: null }
-    return { user: await this.sessions.current({ tokenHash }) }
+    return { user: (await this.sessions.current({ tokenHash }))?.user ?? null }
   }
   @Public()
   @Post('refresh')

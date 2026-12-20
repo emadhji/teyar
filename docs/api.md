@@ -21,6 +21,13 @@
 | GET و POST | /faults | المشترك يرسل ويستعرض بلاغاته والمدير يقرأ الكل |
 | GET و POST | /objections | المشترك يرسل ويستعرض اعتراضاته ويقرأ الموظف ضمن نطاقه |
 | GET | /notifications | آخر 100 إشعار للمستخدم |
+| GET | /account و /account/sessions | بيانات الحساب والجلسات النشطة للمشترك |
+| POST | /account/contact و /account/password | الحقول email وphone أو next مع password الحالية |
+| POST | /account/preferences | قيمتان منطقيتان notifyFinance وnotifySupport |
+| POST | /account/meters/{number}/budget | amount بالليرة، والصفر لإلغاء التنبيه |
+| POST | /account/sessions/{id}/revoke | إنهاء جلسة أخرى للمشترك |
+| POST | /account/notifications/{id}/read | صفر لتحديد الكل كمقروء |
+| GET | /objections/{id}/attachment | تنزيل مرفق الاعتراض المصرح به |
 | GET | /reports | المحاسب ضمن منطقته أو المدير |
 
 ## تجربة بيانات فعلية عبر Swagger
@@ -31,10 +38,10 @@
 4. اشحن المحفظة عبر `POST /wallet/topups` بالطلب التالي. استخدم UUID جديداً لكل شحنة مختلفة.
 
 ```json
-{"amount": 50000, "requestId": "a66ae3ed-6495-4db4-b134-fd0468934fb1"}
+{"password": "<كلمة مرور المشترك>", "amount": 50000, "requestId": "a66ae3ed-6495-4db4-b134-fd0468934fb1"}
 ```
 
-5. ادفع الفاتورة عبر `POST /invoices/{id}/pay`. إذا كان الرصيد الابتدائي صفراً يصبح 14,000 ليرة. تحقق من الإيصال عبر `GET /payments`.
+5. ادفع الفاتورة عبر `POST /invoices/{id}/pay` مع جسم الطلب `{"password":"<كلمة مرور المشترك>"}`. إذا كان الرصيد الابتدائي صفراً يصبح 14,000 ليرة. تحقق من الإيصال عبر `GET /payments`.
 
 تغيّر هذه التجربة بيانات التطوير. للاختبار القابل للتكرار استخدم `pnpm test` على المخطط المعزول.
 

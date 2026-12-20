@@ -15,6 +15,9 @@ import { Sessions } from './sessions.service'
 
 export const Public = () => SetMetadata('public', true)
 export const Roles = (...roles: Role[]) => SetMetadata('roles', roles)
+export const CurrentSession = createParamDecorator(
+  (_: unknown, context: ExecutionContext) => context.switchToHttp().getRequest().sessionId,
+)
 export const Current = createParamDecorator(
   (_: unknown, context: ExecutionContext) => context.switchToHttp().getRequest().user,
 )
@@ -30,7 +33,7 @@ export class AccessGuard implements CanActivate {
   async canActivate(ctx: ExecutionContext) {
     const targets = [ctx.getHandler(), ctx.getClass()]
     if (this.reflector.getAllAndOverride('public', targets)) return true
-    const req = ctx.switchToHttp().getRequest<Request & { user: Principal }>()
+    const req = ctx.switchToHttp().getRequest<Request & { user: Principal; sessionId: string }>()
     const token = req.headers.authorization?.match(/^Bearer (\S+)$/)?.[1]
     let lookup: { id: string } | { tokenHash: string }
     if (token) {
@@ -46,9 +49,10 @@ export class AccessGuard implements CanActivate {
       if (!tokenHash) throw new UnauthorizedException()
       lookup = { tokenHash }
     }
-    const user = await this.sessions.current(lookup)
-    if (!user) throw new UnauthorizedException()
-    req.user = user
+    const session = await this.sessions.current(lookup)
+    if (!session) throw new UnauthorizedException()
+    req.user = session.user
+    req.sessionId = session.id
     const roles = this.reflector.getAllAndOverride<Role[]>('roles', targets)
     return !roles || roles.includes(req.user.role)
   }

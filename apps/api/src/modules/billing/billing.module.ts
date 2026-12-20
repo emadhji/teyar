@@ -1,3 +1,4 @@
+import { notify } from '../accounts/notify'
 import {
   Controller,
   Get,
@@ -63,7 +64,13 @@ class BillingController {
         meter: meterScope(user),
         status: user.role === 'SUBSCRIBER' ? { in: ['ISSUED', 'PAID'] } : undefined,
       },
-      include: { items: true, cycle: true, payment: true, opening: true, closing: true },
+      include: {
+        items: { orderBy: { id: 'asc' } },
+        cycle: true,
+        payment: true,
+        opening: true,
+        closing: true,
+      },
       orderBy: [{ cycle: { endsAt: 'desc' } }, { id: 'asc' }],
     })
   }
@@ -80,12 +87,12 @@ class BillingController {
         where: { id },
         include: { meter: true },
       })
-      await tx.notification.create({
-        data: {
-          userId: invoice.meter.subscriberId,
-          message: 'صدرت فاتورة العداد ' + invoice.meterNo + ' للدورة ' + invoice.cycleId,
-        },
-      })
+      await notify(
+        tx,
+        invoice.meter.subscriberId,
+        'notifyFinance',
+        'صدرت فاتورة العداد ' + invoice.meterNo + ' للدورة ' + invoice.cycleId,
+      )
       await tx.auditLog.create({
         data: { actorId: user.id, action: 'APPROVE', target: 'invoice:' + id },
       })

@@ -194,7 +194,7 @@
     font-size: 0.77rem;
     color: var(--muted);
   }
-  .scroll td:nth-child(5) {
+  .scroll td:nth-child(5):last-child {
     grid-column: span 2;
     display: flex;
     align-items: center;
@@ -208,4 +208,14 @@
   .stat strong {
     font-size: 1rem;
   }
+}
+.rail:has(nav a:nth-child(9)) {
+  gap: 18px;
+  padding: 16px;
+}
+.rail:has(nav a:nth-child(9)) nav {
+  gap: 3px;
+}
+.rail:has(nav a:nth-child(9)) a {
+  padding: 10px 16px;
 }

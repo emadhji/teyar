@@ -8,6 +8,7 @@ import { navigation } from './navigation'
 const LoginPage = lazy(() =>
   import('@/features/auth/presentation/LoginPage').then((m) => ({ default: m.LoginPage })),
 )
+const Subscriber = lazy(() => import('@/features/subscriber/presentation/Subscriber'))
 const Dashboard = lazy(() =>
   import('@/features/dashboard/presentation/Dashboard').then((m) => ({ default: m.Dashboard })),
 )
@@ -40,7 +41,11 @@ export function App() {
       }
     >
       <Suspense fallback={<LoadingSpinner />}>
-        <Dashboard user={user} page={page.slug} />
+        {user.role === 'SUBSCRIBER' ? (
+          <Subscriber key={user.id} page={page.slug} />
+        ) : (
+          <Dashboard user={user} page={page.slug} />
+        )}
       </Suspense>
     </DashboardLayout>
   )

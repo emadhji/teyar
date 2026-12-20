@@ -97,13 +97,16 @@ test('approval, rollback on insufficient funds, replay and concurrent payments',
   assert.equal(bill.total, 36000)
   const route = '/invoices/' + bill.id
   await ok(route + '/approve', accountant, {})
-  assert.equal((await ok('/notifications', user)).length, 1)
-  assert.equal((await request(route + '/pay', user, {})).status, 409)
+  assert.equal((await ok('/notifications', user)).length, 2)
+  assert.equal(
+    (await request(route + '/pay', user, { password: process.env.SEED_PASSWORD })).status,
+    409,
+  )
   assert.equal((await db.invoice.findUnique({ where: { id: bill.id } })).status, 'ISSUED')
-  const body = { amount: 50000, requestId: randomUUID() }
+  const body = { password: process.env.SEED_PASSWORD, amount: 50000, requestId: randomUUID() }
   await ok('/wallet/topups', user, body)
   assert.equal((await request('/wallet/topups', user, body)).status, 409)
-  const pay = () => request(route + '/pay', user, {})
+  const pay = () => request(route + '/pay', user, { password: process.env.SEED_PASSWORD })
   const results = await Promise.all([pay(), pay()])
   assert.deepEqual(results.map((r) => r.status).sort(), [201, 404])
   const wallet = await ok('/wallet', user)
@@ -163,4 +166,63 @@ test('browser session stays HttpOnly and scoped to the current role', async () =
   assert.equal((await fetch(base + '/users', { headers })).status, 403)
   assert.equal((await fetch(base + '/auth/logout', { headers, method: 'POST' })).status, 204)
   assert.equal(await who(), null)
+})
+
+test('subscriber controls: preferences, attachments, ownership and password change', async () => {
+  const password = process.env.SEED_PASSWORD
+  const token = (await login('user06')).accessToken
+  const me = await ok('/account', token)
+  assert.equal(me.subscriber.accountNo, 'S006')
+  assert.equal(
+    (
+      await request('/wallet/topups', token, {
+        amount: 500,
+        requestId: randomUUID(),
+        password: 'incorrect',
+      })
+    ).status,
+    403,
+  )
+  await ok('/account/contact', token, { password, phone: '0999888777', email: me.email })
+  assert.equal((await ok('/account', token)).phone, '0999888777')
+  await ok('/account/meters/100239/budget', token, { amount: 1000 })
+  assert.equal((await ok('/meters', token))[0].budget, 1000)
+  assert.equal(
+    (await request('/account/meters/100234/budget', token, { amount: 1000 })).status,
+    404,
+  )
+  const invoice = (await ok('/invoices', token))[0]
+  const data = new FormData()
+  data.set('invoiceId', String(invoice.id))
+  data.set('reason', 'يرجى التحقق')
+  data.set('file', new Blob(['%PDF-1.4 test']), 'test.pdf')
+  const res = await fetch(base + '/objections', {
+    method: 'POST',
+    headers: { authorization: 'Bearer ' + token },
+    body: data,
+  })
+  assert.equal(res.status, 201)
+  const ticket = await res.json()
+  assert.equal(ticket.history[0].state, 'OPEN')
+  const path = '/objections/' + ticket.id + '/attachment'
+  assert.equal((await request(path, user)).status, 404)
+  assert.equal(await (await request(path, token)).text(), '%PDF-1.4 test')
+  await db.objection.update({ where: { id: ticket.id }, data: { state: 'IN_PROGRESS' } })
+  assert.equal((await ok('/objections', token))[0].history.length, 2)
+  await ok('/account/notifications/0/read', token, {})
+  assert.ok((await ok('/notifications', token))[0].readAt)
+  await ok('/account/preferences', token, { notifySupport: false, notifyFinance: false })
+  await ok('/faults', token, {
+    meterNo: '100239',
+    category: 'خلل العداد',
+    description: 'توقف العداد',
+  })
+  assert.equal((await ok('/notifications', token)).length, 1)
+  const other = (await login('user06')).accessToken
+  const sessions = await ok('/account/sessions', token)
+  const id = sessions.find((x) => !x.current).id
+  await ok('/account/sessions/' + id + '/revoke', token, {})
+  assert.equal((await request('/account', other)).status, 401)
+  await ok('/account/password', token, { password, next: randomUUID() })
+  assert.equal((await request('/account', token)).status, 401)
 })

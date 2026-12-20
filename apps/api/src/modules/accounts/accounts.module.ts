@@ -1,3 +1,4 @@
+import { SubscriberController } from './subscriber.controller'
 import { Controller, Get, Module } from '@nestjs/common'
 import { ApiBearerAuth } from '@nestjs/swagger'
 import type { Principal } from '@teyar/shared-types'
@@ -40,5 +41,5 @@ class AccountsController {
     })
   }
 }
-@Module({ controllers: [AccountsController] })
+@Module({ controllers: [AccountsController, SubscriberController] })
 export class AccountsModule {}

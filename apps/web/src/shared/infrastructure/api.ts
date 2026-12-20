@@ -40,8 +40,4 @@ export const api = {
       | 'audit-logs',
   ) => get<unknown>('/' + resource),
   approve: (id: number) => post('/invoices/' + id + '/approve'),
-  topup: (amount: number, requestId: string) => post('/wallet/topups', { amount, requestId }),
-  pay: (id: number) => post('/invoices/' + id + '/pay'),
-  report: (meterNo: string, description: string) => post('/faults', { meterNo, description }),
-  objectToBill: (invoiceId: number, reason: string) => post('/objections', { invoiceId, reason }),
 }

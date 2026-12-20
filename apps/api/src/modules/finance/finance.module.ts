@@ -1,3 +1,5 @@
+import { confirm, Confirmation } from '../accounts/confirm'
+import { notify } from '../accounts/notify'
 import {
   Body,
   ConflictException,
@@ -17,7 +19,7 @@ import { Database } from '../../database/database.module'
 import { Current, meterScope, Roles } from '../auth/access'
 import { DemoGateway } from '../../integrations/payment-gateway'
 
-class Topup {
+class Topup extends Confirmation {
   @ApiProperty() @IsInt() @Min(1) @Max(1000000) amount!: number
   @ApiProperty() @IsUUID() requestId!: string
 }
@@ -40,6 +42,7 @@ class FinanceController {
   @Post('wallet/topups')
   @Roles('SUBSCRIBER')
   async topup(@Current() user: Principal, @Body() body: Topup) {
+    await confirm(this.db, user.id, body.password)
     const reference = this.gateway.authorize(user.id, body.requestId)
     try {
       return await this.db.$transaction(async (tx) => {
@@ -60,6 +63,7 @@ class FinanceController {
         await tx.auditLog.create({
           data: { actorId: user.id, action: 'TOPUP', target: 'entry:' + entry.id },
         })
+        await notify(tx, user.id, 'notifyFinance', 'تم شحن المحفظة بمبلغ ' + body.amount + ' ل.س')
         return entry
       })
     } catch (error) {
@@ -78,7 +82,12 @@ class FinanceController {
   }
   @Post('invoices/:id/pay')
   @Roles('SUBSCRIBER')
-  pay(@Current() user: Principal, @Param('id', ParseIntPipe) id: number) {
+  async pay(
+    @Current() user: Principal,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() body: Confirmation,
+  ) {
+    await confirm(this.db, user.id, body.password)
     return this.db.$transaction(async (tx) => {
       // Claim the invoice first. Any failed debit rolls this status change back.
       const [bill] = await tx.invoice.updateManyAndReturn({
@@ -105,6 +114,12 @@ class FinanceController {
       await tx.auditLog.create({
         data: { actorId: user.id, action: 'PAY', target: 'invoice:' + id },
       })
+      await notify(
+        tx,
+        user.id,
+        'notifyFinance',
+        'تم تسديد فاتورة العداد ' + bill.meterNo + ' للدورة ' + bill.cycleId,
+      )
       return payment
     })
   }

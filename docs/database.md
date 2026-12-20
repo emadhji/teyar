@@ -1,6 +1,6 @@
 # قاعدة البيانات
 
-راجع [المخطط الكامل](../apps/api/prisma/schema.prisma) و[ترحيل PostgreSQL الأول](../apps/api/prisma/migrations/20260101000000_init/migration.sql). يوضح الرسم العلاقات بين الجداول الثمانية عشر.
+راجع [المخطط الكامل](../apps/api/prisma/schema.prisma) و[ترحيل PostgreSQL الأول](../apps/api/prisma/migrations/20260101000000_init/migration.sql). يضيف [ترحيل المشترك](../apps/api/prisma/migrations/20260702000000_subscriber/migration.sql) جدول المرفقات وحقول الميزانية والتواصل والتفضيلات. يحفظ PostgreSQL تغييرات الحالة والقرار في سجل JSONB لكل اعتراض وبلاغ.
 
 ```mermaid
 erDiagram
@@ -26,6 +26,7 @@ erDiagram
   wallets ||--o{ wallet_transactions : records
   wallet_transactions ||--o| payments : funds
   invoices ||--o{ objections : disputed
+  objections ||--o| objection_files : includes
   meters ||--o{ fault_reports : concerns
 ```
 

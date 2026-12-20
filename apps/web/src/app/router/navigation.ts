@@ -1,11 +1,38 @@
 import type { Role } from '@teyar/shared-types'
-import { LayoutDashboard, Gauge, ReceiptText, Users, Wallet } from 'lucide-react'
+import {
+  LayoutDashboard,
+  Gauge,
+  ReceiptText,
+  Users,
+  Wallet,
+  ChartSpline,
+  CreditCard,
+  MessageSquareText,
+  PlugZap,
+  Bell,
+  UserRound,
+  Settings,
+} from 'lucide-react'
+const home = { slug: '', label: 'الرئيسية', icon: LayoutDashboard }
 export function navigation(role: Role) {
+  if (role === 'SUBSCRIBER')
+    return [
+      home,
+      { slug: 'meters', label: 'عداداتي', icon: Gauge },
+      { slug: 'consumption', label: 'الاستهلاك', icon: ChartSpline },
+      { slug: 'invoices', label: 'فواتيري', icon: ReceiptText },
+      { slug: 'wallet', label: 'المحفظة', icon: Wallet },
+      { slug: 'payments', label: 'المدفوعات', icon: CreditCard },
+      { slug: 'objections', label: 'الاعتراضات', icon: MessageSquareText },
+      { slug: 'faults', label: 'بلاغات الأعطال', icon: PlugZap },
+      { slug: 'notifications', label: 'الإشعارات', icon: Bell },
+      { slug: 'profile', label: 'الملف الشخصي', icon: UserRound },
+      { slug: 'settings', label: 'الإعدادات', icon: Settings },
+    ]
   return [
-    { slug: '', label: 'الرئيسية', icon: LayoutDashboard },
+    home,
     { slug: 'meters', label: 'العدادات', icon: Gauge },
     { slug: 'invoices', label: 'الفواتير', icon: ReceiptText },
-    ...(role === 'SUBSCRIBER' ? [{ slug: 'wallet', label: 'المحفظة', icon: Wallet }] : []),
     ...(role === 'ADMIN' ? [{ slug: 'users', label: 'المستخدمون', icon: Users }] : []),
   ]
 }

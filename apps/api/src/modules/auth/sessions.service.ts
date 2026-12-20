@@ -46,9 +46,9 @@ export class Sessions {
   async current(lookup: { id: string } | { tokenHash: string }) {
     const session = await this.db.session.findFirst({
       where: { ...lookup, revokedAt: null, expiresAt: { gt: new Date() }, user: { active: true } },
-      select: { user: { select: profile } },
+      select: { id: true, user: { select: profile } },
     })
-    return session?.user ?? null
+    return session
   }
   async revoke(userId: number) {
     await this.db.session.updateMany({
