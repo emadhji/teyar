@@ -1,3 +1,5 @@
+import { useQuery } from '@tanstack/react-query'
+import { http } from '@/shared/infrastructure/api'
 import { useState, type ReactNode } from 'react'
 import type { Principal } from '@teyar/shared-types'
 import { Menu } from 'lucide-react'
@@ -18,6 +20,10 @@ export function DashboardLayout({
   children: ReactNode
 }) {
   const [open, set] = useState(false)
+  const notice = useQuery({
+    queryKey: ['notice'],
+    queryFn: async () => (await http.get<{ notice: string }>('/admin/settings')).data.notice,
+  })
   const nav = <Sidebar role={user.role} close={() => set(false)} />
   return (
     <div className="workspace">
@@ -46,6 +52,11 @@ export function DashboardLayout({
         </header>
         <main>
           <h1>{title}</h1>
+          {notice.data && (
+            <p role="status" className="panel" style={{ overflowWrap: 'anywhere' }}>
+              {notice.data}
+            </p>
+          )}
           {children}
         </main>
       </div>

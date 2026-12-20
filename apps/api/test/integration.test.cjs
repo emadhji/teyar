@@ -295,3 +295,77 @@ test('concurrent objections refund once and preserve the original receipt', asyn
   await ok(path + '/decide', accountant, { ...body, action: 'RESOLVE' })
   assert.equal((await ok('/wallet', user)).balance, after.balance)
 })
+test('admin access, assignment and session invalidation', async () => {
+  const password = process.env.SEED_PASSWORD
+  assert.equal((await request('/admin/areas', accountant, { name: 'منطقة' })).status, 403)
+  await ok('/admin/areas', admin, { name: 'منطقة جديدة' })
+  const areaId = (await ok('/areas', admin)).find((a) => a.name === 'منطقة جديدة').id
+  const id = (await ok('/auth/me', admin)).id
+  assert.equal(
+    (await request('/admin/access', admin, { password, id, areaId, action: 'disable' })).status,
+    400,
+  )
+  const staff = (await ok('/users', admin)).find((u) => u.email === 'accountant@teyar.test')
+  await ok('/admin/access', admin, { password, id: staff.id, areaId, action: 'assign' })
+  assert.equal((await request('/auth/me', accountant)).status, 401)
+  await ok('/admin/users', admin, {
+    password,
+    initial: password,
+    role: 'SUBSCRIBER',
+    name: 'مشترك جديد',
+    email: 'added@teyar.test',
+    accountNo: 'ADDED',
+    areaId: 0,
+  })
+  const token = (await login('added')).accessToken
+  assert.equal((await ok('/wallet', token)).balance, 0)
+  const subscriberId = (await ok('/auth/me', token)).id
+  await ok('/admin/meters', admin, {
+    number: '909090',
+    subscriberId,
+    areaId,
+    tariffId: (await ok('/tariffs', admin))[0].id,
+  })
+  assert.equal((await ok('/meters', token))[0].state, 'OFFLINE')
+  await ok('/admin/access', admin, { password, id: subscriberId, areaId: 0, action: 'disable' })
+  assert.equal((await request('/wallet', token)).status, 401)
+})
+test('admin tariff snapshots, periods, settings and fault decisions', async () => {
+  const tariff = { name: 'اشتراك جديد', code: 'NEW', tiers: '0:120 300:250' }
+  assert.equal((await request('/admin/tariffs', admin, { ...tariff, tiers: '1:10' })).status, 400)
+  await ok('/admin/tariffs', admin, tariff)
+  const id = (await ok('/tariffs', admin)).find((t) => t.code === 'NEW').id
+  const before = await ok('/invoices', user)
+  await ok('/admin/meters/100234/tariff/' + id, admin, {})
+  assert.deepEqual(await ok('/invoices', user), before)
+  const cycle = { id: '2026-08', startsAt: '2026-07-01', endsAt: '2026-09-01', dueAt: '2026-09-15' }
+  await ok('/admin/cycles', admin, cycle)
+  assert.equal((await request('/admin/cycles', admin, { ...cycle, id: '2026-09' })).status, 409)
+  assert.equal((await ok('/admin/cycles/2026-08/drafts', admin, {})).created, 0)
+  const setting = { reviewPercent: 65, notice: 'إعلان تجريبي' }
+  await ok('/admin/settings', admin, setting)
+  assert.equal((await ok('/admin/settings', user)).reviewPercent, 65)
+  const ticket = await ok('/faults', user, { meterNo: '100234', description: 'توقف العداد' })
+  const path = '/admin/faults/' + ticket.id
+  const decision = 'تم الإصلاح'
+  await ok(path, admin, { state: 'IN_PROGRESS', decision: 'جار التحقق' })
+  await ok(path, admin, { state: 'RESOLVED', decision })
+  assert.equal((await ok('/faults', user)).find((t) => t.id === ticket.id).history.length, 3)
+  assert.equal((await request(path, admin, { state: 'RESOLVED', decision })).status, 409)
+})
+test('admin generates drafts once from complete boundary readings only', async () => {
+  const cycle = { id: '2026-10', startsAt: '2026-09-01', endsAt: '2026-11-01', dueAt: '2026-11-15' }
+  await ok('/admin/cycles', admin, cycle)
+  await db.reading.createMany({
+    data: [
+      { meterNo: '100234', measuredAt: new Date(cycle.startsAt), kwh: 8000 },
+      { meterNo: '100234', measuredAt: new Date(cycle.endsAt), kwh: 9000 },
+    ],
+  })
+  const path = '/admin/cycles/' + cycle.id + '/drafts'
+  assert.equal((await ok(path, admin, {})).created, 1)
+  assert.equal((await ok(path, admin, {})).created, 0)
+  const bill = await db.invoice.findFirstOrThrow({ where: { cycleId: cycle.id } })
+  assert.equal(bill.status, 'REVIEW')
+  assert.equal(bill.total, 211000)
+})

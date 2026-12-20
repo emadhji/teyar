@@ -10,9 +10,7 @@ const LoginPage = lazy(() =>
 )
 const Accountant = lazy(() => import('@/features/accountant/presentation/Accountant'))
 const Subscriber = lazy(() => import('@/features/subscriber/presentation/Subscriber'))
-const Dashboard = lazy(() =>
-  import('@/features/dashboard/presentation/Dashboard').then((m) => ({ default: m.Dashboard })),
-)
+const Admin = lazy(() => import('@/features/admin/presentation/Admin'))
 export function App() {
   const { pathname } = useLocation()
   const session = useSession()
@@ -47,7 +45,7 @@ export function App() {
         ) : user.role === 'ACCOUNTANT' ? (
           <Accountant user={user} page={page.slug} key={user.id + page.slug} />
         ) : (
-          <Dashboard user={user} page={page.slug} />
+          <Admin key={user.id + page.slug} user={user} page={page.slug} />
         )}
       </Suspense>
     </DashboardLayout>

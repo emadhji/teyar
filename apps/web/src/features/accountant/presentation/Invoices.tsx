@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { StaffLink as Link } from './StaffLink'
+import { useSearchParams } from 'react-router-dom'
 import { Card } from '@/shared/components/ui/Card'
 import { Button } from '@/shared/components/ui/Button'
 import { Dialog } from '@/shared/components/ui/Dialog'
@@ -103,8 +104,8 @@ function InvoiceActions({ bill: b }: { bill: Invoice }) {
         <Card className="stack">
           <h2>مراجعة الاستهلاك غير المعتاد</h2>
           <p>
-            تجاوز الانحراف عن المتوسط 50٪. راجع القراءات قبل تحويل الفاتورة إلى مسودة. اتركها قيد
-            المراجعة إن بقي الشك.
+            تجاوز الانحراف حد المراجعة عند إنشاء الفاتورة. راجع القراءات قبل تحويل الفاتورة إلى
+            مسودة. اتركها قيد المراجعة إن بقي الشك.
           </p>
           <label className="field">
             نتيجة التحقق الداخلية

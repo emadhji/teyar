@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { useSearchParams, Link } from 'react-router-dom'
+import { StaffLink as Link } from './StaffLink'
+import { useSearchParams } from 'react-router-dom'
 import { Card } from '@/shared/components/ui/Card'
 import { Select } from '@/shared/components/forms/Select'
 import { ErrorState, Skeleton } from '@/shared/components/feedback/States'

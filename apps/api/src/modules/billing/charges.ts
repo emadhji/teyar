@@ -18,8 +18,8 @@ export function calculate(kwh: Prisma.Decimal, tiers: { fromKwh: number; price: 
   return { items, total: items.reduce((sum, t) => sum + t.amount, 0) }
 }
 
-export function needsReview(current: number, history: number[]) {
+export function needsReview(current: number, history: number[], percent = 50) {
   if (history.length < 3) return false
   const average = history.slice(-3).reduce((a, b) => a + b, 0) / 3
-  return Math.abs(current - average) > average * 0.5
+  return Math.abs(current - average) > (average * percent) / 100
 }

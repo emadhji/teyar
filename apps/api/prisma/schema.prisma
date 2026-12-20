@@ -310,3 +310,10 @@ model Refund {
 
   @@map("refunds")
 }
+
+model Settings {
+  id Int @id @default(1)
+  reviewPercent Int @default(50)
+  notice String @default("")
+  @@map("settings")
+}

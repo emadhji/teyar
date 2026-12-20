@@ -40,8 +40,16 @@ export function navigation(role: Role) {
     ]
   return [
     home,
+    { slug: 'users', label: 'المستخدمون', icon: Users },
+    { slug: 'areas', label: 'المناطق والمحاسبون', icon: UserRound },
+    { slug: 'subscribers', label: 'المشتركون', icon: Users },
     { slug: 'meters', label: 'العدادات', icon: Gauge },
+    { slug: 'tariffs', label: 'التعرفات', icon: Wallet },
+    { slug: 'cycles', label: 'دورات الفوترة', icon: ChartSpline },
     { slug: 'invoices', label: 'الفواتير', icon: ReceiptText },
-    ...(role === 'ADMIN' ? [{ slug: 'users', label: 'المستخدمون', icon: Users }] : []),
+    { slug: 'faults', label: 'بلاغات الأعطال', icon: PlugZap },
+    { slug: 'reports', label: 'تقارير المناطق', icon: ChartSpline },
+    { slug: 'audit', label: 'سجل التدقيق', icon: ReceiptText },
+    { slug: 'settings', label: 'إعدادات النظام', icon: Settings },
   ]
 }

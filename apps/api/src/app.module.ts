@@ -1,3 +1,4 @@
+import { AdminController } from './modules/admin/admin.controller'
 import { Controller, Get, Module } from '@nestjs/common'
 import type { Health } from '@teyar/shared-types'
 import { Database, DatabaseModule } from './database/database.module'
@@ -32,6 +33,6 @@ class HealthController {
     SupportModule,
     ReportsModule,
   ],
-  controllers: [HealthController],
+  controllers: [HealthController, AdminController],
 })
 export class AppModule {}
