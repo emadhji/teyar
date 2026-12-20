@@ -48,6 +48,7 @@ model Area {
 }
 
 model User {
+  decisions     MeterLinkRequest[]
   phone         String?
   notifyFinance Boolean             @default(true)
   notifySupport Boolean             @default(true)
@@ -84,9 +85,10 @@ model Session {
 }
 
 model Subscriber {
-  id        Int     @id
-  user      User    @relation(fields: [id], references: [id])
-  accountNo String  @unique
+  links     MeterLinkRequest[]
+  id        Int                @id
+  user      User               @relation(fields: [id], references: [id])
+  accountNo String             @unique
   meters    Meter[]
   wallet    Wallet?
 
@@ -312,8 +314,31 @@ model Refund {
 }
 
 model Settings {
-  id Int @id @default(1)
-  reviewPercent Int @default(50)
-  notice String @default("")
+  id            Int    @id @default(1)
+  reviewPercent Int    @default(50)
+  notice        String @default("")
+
   @@map("settings")
+}
+
+enum LinkState {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model MeterLinkRequest {
+  id           Int        @id @default(autoincrement())
+  subscriberId Int
+  subscriber   Subscriber @relation(fields: [subscriberId], references: [id])
+  meterNo      String
+  state        LinkState  @default(PENDING)
+  reason       String?
+  createdAt    DateTime   @default(now())
+  decidedAt    DateTime?
+  reviewerId   Int?
+  reviewer     User?      @relation(fields: [reviewerId], references: [id])
+
+  @@index([subscriberId, createdAt])
+  @@map("meter_link_requests")
 }

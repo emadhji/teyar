@@ -1,3 +1,4 @@
+import { Directory } from './Directory'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import type { Principal } from '@teyar/shared-types'
@@ -14,13 +15,15 @@ import './accountant.css'
 export default function Accountant({ user, page }: { user: Principal; page: string }) {
   const query = useQuery({
     queryKey: ['region', user.id, user.areaId],
-    queryFn: loadRegion,
+    queryFn: () => loadRegion(true),
     refetchOnMount: 'always',
   })
   if (query.isError) return <ErrorState retry={query.refetch} />
   if (query.isPending) return <Skeleton />
   const data = query.data
   switch (page) {
+    case 'subscribers':
+      return <Directory data={data} />
     case 'meters':
       return <Meters data={data} />
     case 'invoices':
@@ -40,7 +43,7 @@ export default function Accountant({ user, page }: { user: Principal; page: stri
       <div className="two-col">
         <Card className="balance">
           <div className="between">
-            فواتير {data.meters[0]?.area.name}
+            فواتير {data.regionName}
             <ClipboardCheck />
           </div>
           <h2>{drafts.length} بانتظار الاعتماد</h2>

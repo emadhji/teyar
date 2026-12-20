@@ -4,7 +4,12 @@ import { portal, source } from '../infrastructure/portal'
 import { energy } from '../application/energy'
 export function useResource<T>(name: string, queryFn: () => Promise<T>, enabled = true) {
   const user = useSession().data
-  return useQuery({ queryKey: ['subscriber', user?.id, name], queryFn, enabled: enabled && !!user })
+  return useQuery({
+    queryKey: ['subscriber', user?.id, name],
+    queryFn,
+    refetchOnMount: name === 'meters' ? 'always' : true,
+    enabled: enabled && !!user,
+  })
 }
 export function useEnergy(meter: string) {
   return useResource('energy:' + meter, () => energy(source, meter), !!meter)
@@ -16,7 +21,7 @@ export function useAction<T>(run: () => Promise<T>) {
     retry: false,
     onSuccess: async () => {
       await Promise.all(
-        ['subscriber', 'notifications', 'overview'].map((key) =>
+        ['subscriber', 'customer', 'notifications', 'overview'].map((key) =>
           client.invalidateQueries({ queryKey: [key] }),
         ),
       )

@@ -1,3 +1,6 @@
+import { Links } from '@/features/onboarding/presentation/Links'
+import { Customer } from '@/features/onboarding/presentation/Customer'
+import { useSession } from '@/app/providers/session'
 import { useSearchParams } from 'react-router-dom'
 import { Home } from './Home'
 import { EnergyPanel } from './energy/EnergyPanel'
@@ -9,7 +12,10 @@ import { Tickets } from './support/Tickets'
 import '@/shared/design-system/portal.css'
 export default function Subscriber({ page }: { page: string }) {
   const [params] = useSearchParams()
+  const user = useSession().data!
   switch (page) {
+    case 'links':
+      return <Links />
     case 'meters':
     case 'consumption':
       return <EnergyPanel key={page} page={page} initial={params.get('meter') ?? ''} />
@@ -23,6 +29,12 @@ export default function Subscriber({ page }: { page: string }) {
     case 'faults':
       return <Tickets key={page} kind={page} />
     case 'profile':
+      return (
+        <>
+          <Customer id={user.id} />
+          <Profile settings={false} />
+        </>
+      )
     case 'settings':
       return <Profile settings={page === 'settings'} />
     case 'notifications':

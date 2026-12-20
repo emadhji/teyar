@@ -1,3 +1,5 @@
+import { CustomerController } from './customer.controller'
+import { OnboardingController } from './onboarding.controller'
 import { SubscriberController } from './subscriber.controller'
 import { Controller, Get, Module } from '@nestjs/common'
 import { ApiBearerAuth } from '@nestjs/swagger'
@@ -22,14 +24,22 @@ class AccountsController {
           ? {}
           : user.role === 'SUBSCRIBER'
             ? { id: user.id }
-            : { meters: { some: meterScope(user) } },
-      include: { user: { select: profile } },
+            : {
+                OR: [
+                  { user: { areaId: user.areaId ?? -1 } },
+                  { meters: { some: meterScope(user) } },
+                ],
+              },
+      include: { user: { select: { ...profile, area: { select: { name: true } } } } },
     })
   }
   @Get('areas')
   areas(@Current() user: Principal) {
     return this.db.area.findMany({
-      where: user.role === 'ADMIN' ? {} : { meters: { some: meterScope(user) } },
+      where:
+        user.role === 'ADMIN'
+          ? {}
+          : { OR: [{ id: user.areaId ?? -1 }, { meters: { some: meterScope(user) } }] },
     })
   }
   @Get('notifications')
@@ -41,5 +51,7 @@ class AccountsController {
     })
   }
 }
-@Module({ controllers: [AccountsController, SubscriberController] })
+@Module({
+  controllers: [AccountsController, SubscriberController, CustomerController, OnboardingController],
+})
 export class AccountsModule {}

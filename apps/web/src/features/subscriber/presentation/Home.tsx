@@ -3,10 +3,38 @@ import { ArrowLeft, Wallet, Plus, FileText, PlugZap, ChartSpline } from 'lucide-
 import { money, date } from '@/shared/format'
 import { Card } from '@/shared/components/ui/Card'
 import { Result } from './Shared'
-import { useBills, useWallet } from './usePortal'
+import { Welcome } from '@/features/onboarding/presentation/Links'
+import { useMeters, useBills, useWallet } from './usePortal'
 import { EnergyPanel } from './energy/EnergyPanel'
 import { BillList } from './billing/Invoices'
 export function Home() {
+  const query = useMeters()
+  return (
+    <Result query={query}>
+      {(rows) =>
+        !rows.length ? (
+          <Welcome />
+        ) : rows.some((m) => m.readings.length) ? (
+          <HomeContent />
+        ) : (
+          <Card className="stack">
+            <h2>بانتظار أول قراءة إلكترونية</h2>
+            {rows.map((m) => (
+              <Link
+                className="text-link"
+                key={m.number}
+                to={'/subscriber/meters?meter=' + m.number}
+              >
+                عداد {m.number} · {m.area.name}
+              </Link>
+            ))}
+          </Card>
+        )
+      }
+    </Result>
+  )
+}
+function HomeContent() {
   const bills = useBills(),
     wallet = useWallet()
   return (

@@ -5,6 +5,7 @@ import { LoadingSpinner, ErrorState } from '@/shared/components/feedback/States'
 import { DashboardLayout } from '../layouts/DashboardLayout'
 import { useSession } from '../providers/session'
 import { navigation } from './navigation'
+const Register = lazy(() => import('@/features/onboarding/presentation/Register'))
 const LoginPage = lazy(() =>
   import('@/features/auth/presentation/LoginPage').then((m) => ({ default: m.LoginPage })),
 )
@@ -18,9 +19,9 @@ export function App() {
   if (session.isError) return <ErrorState retry={session.refetch} />
   const user = session.data
   if (!user)
-    return pathname === '/login' ? (
+    return pathname === '/login' || pathname === '/register' ? (
       <Suspense fallback={<LoadingSpinner />}>
-        <LoginPage />
+        {pathname === '/register' ? <Register /> : <LoginPage />}
       </Suspense>
     ) : (
       <Navigate replace to="/login" />

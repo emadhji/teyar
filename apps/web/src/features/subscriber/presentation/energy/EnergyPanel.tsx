@@ -52,8 +52,20 @@ function MeterDetails({ meter }: { meter: Meter }) {
       <Card className="stack">
         <div className="between">
           <h2>العداد {meter.number}</h2>
-          <Badge tone={meter.state === 'ONLINE' ? 'positive' : 'negative'}>
-            {meter.state === 'ONLINE' ? 'متصل' : 'غير متصل'}
+          <Badge
+            tone={
+              !meter.readings.length
+                ? 'warning'
+                : meter.state === 'ONLINE'
+                  ? 'positive'
+                  : 'negative'
+            }
+          >
+            {!meter.readings.length
+              ? 'بانتظار أول قراءة'
+              : meter.state === 'ONLINE'
+                ? 'متصل'
+                : 'غير متصل'}
           </Badge>
         </div>
         <Detail title="المنطقة" value={meter.area.name} />
@@ -182,7 +194,15 @@ export function EnergyPanel({ page, initial }: { page: string; initial: string }
     <Result query={meters}>
       {(rows) => {
         const meter = rows.find((m) => m.number === selected) ?? rows[0]
-        if (!meter) return <EmptyState text="لا يوجد عداد مرتبط بحسابك" />
+        if (!meter)
+          return (
+            <>
+              <EmptyState text="لا يوجد عداد مرتبط بحسابك" />
+              <Link className="text-link" to="/subscriber/links">
+                ربط عداد
+              </Link>
+            </>
+          )
         return (
           <>
             {rows.length > 1 && (
@@ -197,7 +217,19 @@ export function EnergyPanel({ page, initial }: { page: string; initial: string }
               </Select>
             )}
             {page === 'meters' && <MeterDetails key={meter.number} meter={meter} />}
-            <MeterUsage meter={meter} page={page} />
+            {page === 'meters' && (
+              <Link className="text-link" to="/subscriber/links">
+                ربط عداد آخر
+              </Link>
+            )}
+            {meter.readings.length ? (
+              <MeterUsage meter={meter} page={page} />
+            ) : (
+              <Card>
+                تم ربط العداد {meter.number} · بانتظار أول قراءة إلكترونية. سيظهر الاستهلاك بعد وصول
+                القراءات.
+              </Card>
+            )}
           </>
         )
       }}

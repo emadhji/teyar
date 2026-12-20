@@ -142,7 +142,8 @@ export function Overview({ data: d, home }: { data: Data; home: boolean }) {
             <span>شبكة الكهرباء · {d.areas.length} مناطق</span>
             <h2>{d.meters.length} عداداً</h2>
             <div className="between">
-              {d.meters.filter((m) => m.state === 'OFFLINE').length} منقطع
+              {d.meters.filter((m) => m.state === 'OFFLINE' && m.readings.length).length} منقطع ·{' '}
+              {d.meters.filter((m) => !m.readings.length).length} بانتظار أول قراءة
               <Link className="btn primary" to="/admin/meters">
                 العدادات
               </Link>

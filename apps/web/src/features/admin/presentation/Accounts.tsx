@@ -1,3 +1,5 @@
+import { Customer } from '@/features/onboarding/presentation/Customer'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useState } from 'react'
 import { Card } from '@/shared/components/ui/Card'
 import { DataTable } from '@/shared/components/tables/DataTable'
@@ -17,12 +19,13 @@ export function Areas({ data: d }: { data: Data }) {
       </Card>
       <Card>
         <DataTable
-          columns={['المنطقة', 'العدادات', 'المحاسبون النشطون']}
+          columns={['المنطقة', 'العدادات', 'المشتركون', 'المحاسبون النشطون']}
           rows={d.areas.map((a) => [
             a.name,
             d.meters.filter((m) => m.area.name === a.name).length,
+            d.users.filter((u) => u.role === 'SUBSCRIBER' && u.areaId === a.id).length,
             d.users
-              .filter((u) => u.areaId === a.id && u.active)
+              .filter((u) => u.role === 'ACCOUNTANT' && u.areaId === a.id && u.active)
               .map((u) => u.name)
               .join('، ') || '—',
           ])}
@@ -46,6 +49,17 @@ export function AreaSelect({ data, id }: { data: Data; id?: number }) {
 export function Accounts({ data: d, self, sub }: { data: Data; self: number; sub: boolean }) {
   const [id, set] = useState(0),
     [search, filter] = useState('')
+  const [params] = useSearchParams()
+  const customerId = Number(params.get('id'))
+  if (sub && customerId)
+    return (
+      <>
+        <Link className="text-link" to="/admin/subscribers">
+          العودة إلى المشتركين
+        </Link>
+        <Customer key={customerId} id={customerId} />
+      </>
+    )
   const selected = d.users.find((u) => u.id === id)
   const users = d.users.filter(
     (u) =>
@@ -58,7 +72,7 @@ export function Accounts({ data: d, self, sub }: { data: Data; self: number; sub
     <>
       <Card className="stack">
         <Input
-          label="بحث بالاسم أو البريد أو رقم الاشتراك"
+          label="بحث بالاسم أو البريد أو رقم الحساب الداخلي"
           value={search}
           onChange={(e) => filter(e.target.value)}
         />
@@ -66,9 +80,10 @@ export function Accounts({ data: d, self, sub }: { data: Data; self: number; sub
           key={search}
           columns={[
             'الاسم',
-            sub ? 'الاشتراك' : 'الدور',
+            sub ? 'رقم الحساب' : 'الدور',
             'البريد',
-            sub ? 'العدادات' : 'المنطقة',
+            'منطقة الحساب',
+            ...(sub ? ['العدادات ومناطق الخدمة', 'الملف'] : []),
             'الحالة',
             'التحكم',
           ]}
@@ -76,12 +91,19 @@ export function Accounts({ data: d, self, sub }: { data: Data; self: number; sub
             u.name,
             sub ? d.subscribers.find((s) => s.id === u.id)?.accountNo : roleNames[u.role],
             u.email,
-            sub
-              ? d.meters
-                  .filter((m) => m.subscriberId === u.id)
-                  .map((m) => m.number)
-                  .join('، ')
-              : d.areas.find((a) => a.id === u.areaId)?.name || '—',
+            d.areas.find((a) => a.id === u.areaId)?.name ||
+              (u.role === 'ADMIN' ? 'كل المناطق' : 'غير محددة'),
+            ...(sub
+              ? [
+                  d.meters
+                    .filter((m) => m.subscriberId === u.id)
+                    .map((m) => m.number + ' · ' + m.area.name)
+                    .join('، ') || '—',
+                  <Link className="text-link" to={'?id=' + u.id}>
+                    ملف المشترك
+                  </Link>,
+                ]
+              : []),
             u.active ? 'نشط' : 'معطّل',
             u.id === self ? (
               'حسابك'
@@ -101,8 +123,8 @@ export function Accounts({ data: d, self, sub }: { data: Data; self: number; sub
             <input type="hidden" name="areaId" value="0" />
             <input type="hidden" name="action" value={selected.active ? 'disable' : 'enable'} />
           </Form>
-          {selected.role === 'ACCOUNTANT' && (
-            <Form path="access" title="حفظ المنطقة وإنهاء جلسات المحاسب" confirm>
+          {selected.role !== 'ADMIN' && (
+            <Form path="access" title="حفظ المنطقة وإنهاء جلسات الحساب" confirm>
               <input type="hidden" name="id" value={id} />
               <input type="hidden" name="action" value="assign" />
               <AreaSelect data={d} id={selected.areaId ?? undefined} />
@@ -117,9 +139,9 @@ export function Accounts({ data: d, self, sub }: { data: Data; self: number; sub
             <Input label="البريد الإلكتروني" type="email" required name="email" />
             {sub ? (
               <>
-                <Input label="رقم الاشتراك" required name="accountNo" />
+                <Input label="رقم الحساب الداخلي" required name="accountNo" />
                 <input type="hidden" name="role" value="SUBSCRIBER" />
-                <input type="hidden" name="areaId" value="0" />
+                <AreaSelect data={d} />
               </>
             ) : (
               <>

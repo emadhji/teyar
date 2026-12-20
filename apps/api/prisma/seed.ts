@@ -69,6 +69,7 @@ async function seed() {
           },
           include: { tariff: { include: { tiers: { orderBy: { fromKwh: 'asc' } } } } },
         })
+        await tx.user.update({ where: { id: meter.subscriberId }, data: { areaId: meter.areaId } })
         const series = data.readings[meterNo]
         if (series.some((v, i) => i > 0 && v < series[i - 1]))
           throw new Error('Decreasing meter reading')

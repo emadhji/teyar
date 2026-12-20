@@ -1,3 +1,4 @@
+import { linkMeter } from '../accounts/link-meter'
 import { PriceChange, changePrices } from './prices'
 import {
   Body,
@@ -75,7 +76,7 @@ export class AdminController {
       truncates(b.initial) ||
       b.initial.trim().length < 12 ||
       (b.role === 'SUBSCRIBER' && !b.accountNo.trim()) ||
-      (b.role === 'ACCOUNTANT' && !b.areaId)
+      (b.role !== 'ADMIN' && !b.areaId)
     )
       throw new BadRequestException()
     const passwordHash = await hash(b.initial, 12)
@@ -86,7 +87,7 @@ export class AdminController {
           name: b.name.trim(),
           passwordHash,
           role: b.role,
-          areaId: b.role === 'ACCOUNTANT' ? b.areaId : null,
+          areaId: b.role === 'ADMIN' ? null : b.areaId,
           subscriber:
             b.role === 'SUBSCRIBER'
               ? { create: { accountNo: b.accountNo.trim(), wallet: { create: {} } } }
@@ -102,7 +103,7 @@ export class AdminController {
     if (a.id === b.id) throw new BadRequestException()
     return this.write(a, b.action.toUpperCase(), async (tx) => {
       const u = await tx.user.findUniqueOrThrow({ where: { id: b.id } })
-      if (b.action === 'assign' && (u.role !== 'ACCOUNTANT' || !b.areaId))
+      if (b.action === 'assign' && (u.role === 'ADMIN' || !b.areaId))
         throw new BadRequestException()
       if (
         u.role === 'ADMIN' &&
@@ -124,7 +125,7 @@ export class AdminController {
   @Post('meters')
   meter(@Current() a: Principal, @Body() data: Meter) {
     return this.write(a, 'REGISTER_METER', async (tx) => {
-      await tx.meter.create({ data: { ...data, state: 'OFFLINE' } })
+      await linkMeter(tx, data)
       return { target: 'meter:' + data.number }
     })
   }

@@ -1,3 +1,4 @@
+import { ReviewLinks } from '@/features/onboarding/presentation/ReviewLinks'
 import { useQuery } from '@tanstack/react-query'
 import type { Principal } from '@teyar/shared-types'
 import { Skeleton, ErrorState } from '@/shared/components/feedback/States'
@@ -17,6 +18,8 @@ export default function Admin({ page, user }: { page: string; user: Principal })
   if (query.isPending) return <Skeleton />
   const data = query.data
   switch (page) {
+    case 'links':
+      return <ReviewLinks data={data} />
     case 'users':
     case 'subscribers':
       return <Accounts data={data} self={user.id} sub={page === 'subscribers'} />

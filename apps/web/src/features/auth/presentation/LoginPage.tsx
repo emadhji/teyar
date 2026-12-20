@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useState } from 'react'
 import { ArrowLeft, Mail } from 'lucide-react'
 import { useForm } from 'react-hook-form'
@@ -77,6 +78,12 @@ export function LoginPage() {
           {login.isPending ? 'جارٍ الدخول…' : 'تسجيل الدخول'}
           <ArrowLeft size={20} />
         </Button>
+        <p style={{ textAlign: 'center' }}>
+          ليس لديك حساب؟{' '}
+          <Link className="text-link" to="/register">
+            إنشاء حساب جديد
+          </Link>
+        </p>
         <Dialog title="استعادة الوصول إلى حسابك" open={help} onOpenChange={setHelp}>
           <p>
             تواصل مع مسؤول النظام للتحقق من حسابك واستعادة الوصول. لا تشارك كلمة المرور مع أي شخص.

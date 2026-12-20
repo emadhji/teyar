@@ -16,7 +16,7 @@ export function Registry({ data: d }: { data: Data }) {
       <Card>
         <Form title="ربط عداد جديد" path="meters">
           <div className="two-col">
-            <Input label="رقم العداد" name="number" required pattern="[0-9]{4,20}" />
+            <Input label="رقم العداد" name="number" required pattern="[0-9]{6}" />
             <Select label="المشترك" name="subscriberId" required>
               <option value="">اختر المشترك</option>
               {d.subscribers.map((s) => (

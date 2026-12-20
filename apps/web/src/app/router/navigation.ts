@@ -19,6 +19,7 @@ export function navigation(role: Role) {
     return [
       home,
       { slug: 'meters', label: 'عداداتي', icon: Gauge },
+      { slug: 'links', label: 'ربط عداد', icon: PlugZap },
       { slug: 'consumption', label: 'الاستهلاك', icon: ChartSpline },
       { slug: 'invoices', label: 'فواتيري', icon: ReceiptText },
       { slug: 'wallet', label: 'المحفظة', icon: Wallet },
@@ -33,6 +34,7 @@ export function navigation(role: Role) {
     return [
       home,
       { slug: 'meters', label: 'العدادات والقراءات', icon: Gauge },
+      { slug: 'subscribers', label: 'المشتركون', icon: Users },
       { slug: 'invoices', label: 'الفواتير', icon: ReceiptText },
       { slug: 'objections', label: 'الاعتراضات', icon: MessageSquareText },
       { slug: 'payments', label: 'السداد والاسترداد', icon: CreditCard },
@@ -42,6 +44,7 @@ export function navigation(role: Role) {
     home,
     { slug: 'users', label: 'المستخدمون', icon: Users },
     { slug: 'areas', label: 'المناطق والمحاسبون', icon: UserRound },
+    { slug: 'links', label: 'طلبات ربط العدادات', icon: PlugZap },
     { slug: 'subscribers', label: 'المشتركون', icon: Users },
     { slug: 'meters', label: 'العدادات', icon: Gauge },
     { slug: 'tariffs', label: 'التعرفات', icon: Wallet },

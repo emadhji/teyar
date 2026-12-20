@@ -42,13 +42,16 @@ export function Meters({ data }: { data: Region }) {
           ))}
         </Select>
         <DataTable
-          columns={['العداد', 'المشترك', 'الاتصال', 'الفوترة', 'القراءات']}
+          columns={['العداد', 'منطقة الخدمة', 'المشترك', 'الاتصال', 'الفوترة', 'القراءات']}
           rows={data.meters.map((m) => {
             const invoice = bills.find((b) => b.meterNo === m.number)
             return [
               m.number,
-              owner(data, m.number),
-              m.state === 'ONLINE' ? 'متصل' : 'منقطع',
+              m.area.name,
+              <Link className="text-link" to={'/accountant/subscribers?id=' + m.subscriberId}>
+                {owner(data, m.number)}
+              </Link>,
+              !m.readings.length ? 'بانتظار أول قراءة' : m.state === 'ONLINE' ? 'متصل' : 'منقطع',
               invoice ? (
                 <Link className="text-link" to={'/accountant/invoices?id=' + invoice.id}>
                   فاتورة {invoice.id}
@@ -83,6 +86,8 @@ export function Meters({ data }: { data: Region }) {
             <ErrorState retry={readings.refetch} />
           ) : readings.isPending ? (
             <Skeleton />
+          ) : !readings.data.length ? (
+            <p>بانتظار أول قراءة إلكترونية</p>
           ) : (
             <>
               {complete ? (

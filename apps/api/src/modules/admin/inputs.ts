@@ -31,7 +31,7 @@ export class Access extends Confirmation {
   @IsInt() @Min(0) areaId!: number
 }
 export class Meter {
-  @Matches(/^[0-9]{4,20}$/) number!: string
+  @Matches(/^[0-9]{6}$/) number!: string
   @IsInt() @Min(1) subscriberId!: number
   @IsInt() @Min(1) areaId!: number
   @IsInt() @Min(1) tariffId!: number

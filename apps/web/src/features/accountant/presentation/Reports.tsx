@@ -66,12 +66,21 @@ export function Payments({ data }: { data: Region }) {
       <strong>صافي الحركات المعروضة · {money(rows.reduce((v, r) => v + r.amount, 0))}</strong>
       <DataTable
         key={query + kind + from + to}
-        columns={['التاريخ', 'النوع', 'الفاتورة', 'القيمة', 'المرجع']}
+        columns={['التاريخ', 'النوع', 'الفاتورة', 'المشترك', 'القيمة', 'المرجع']}
         rows={rows.map((r) => [
           date(r.at),
           r.kind,
           <Link className="text-link" to={'/accountant/invoices?id=' + r.bill.id}>
             فاتورة {r.bill.id}
+          </Link>,
+          <Link
+            className="text-link"
+            to={
+              '/accountant/subscribers?id=' +
+              data.meters.find((m) => m.number === r.bill.meterNo)?.subscriberId
+            }
+          >
+            عداد {r.bill.meterNo}
           </Link>,
           money(r.amount),
           <small dir="auto">{r.reference}</small>,

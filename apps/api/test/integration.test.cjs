@@ -315,11 +315,16 @@ test('admin access, assignment and session invalidation', async () => {
     name: 'مشترك جديد',
     email: 'added@teyar.test',
     accountNo: 'ADDED',
-    areaId: 0,
+    areaId,
   })
   const token = (await login('added')).accessToken
   assert.equal((await ok('/wallet', token)).balance, 0)
   const subscriberId = (await ok('/auth/me', token)).id
+  assert.ok(
+    (await ok('/subscribers', (await login('accountant')).accessToken)).some(
+      (s) => s.id === subscriberId,
+    ),
+  )
   await ok('/admin/meters', admin, {
     number: '909090',
     subscriberId,
@@ -396,16 +401,73 @@ test('admin reprices all linked meters once, preserves every invoice and rejects
       body.prices,
     )
 })
-test('scheduled demo extends online meters only, bounded by date and cycle, without duplicates', async () => {
-  const { importDemo } = require('../dist/integrations/demo-readings')
-  const now = new Date('2026-07-04T12:00Z')
-  const before = await db.reading.count({ where: { meterNo: '100237' } })
-  assert.ok((await importDemo(db, now)) > 0)
-  assert.equal(await importDemo(db, now), 0)
-  assert.equal(await db.reading.count({ where: { meterNo: '100237' } }), before)
-  const newest = await db.reading.findFirst({
-    where: { meterNo: '100235' },
-    orderBy: { measuredAt: 'desc' },
-  })
-  assert.equal(newest.measuredAt.toISOString(), '2026-07-04T00:00:00.000Z')
+test('registration, area before linking, rejection, retry, concurrent approval and no synthetic readings', async () => {
+  const areaId = (await ok('/auth/areas')).find((a) => a.name === 'الشهباء').id
+  const regional = (await login('accountant2')).accessToken
+  const other = (await login('accountant4')).accessToken
+  const input = {
+    email: 'self@teyar.test',
+    name: 'مشترك ذاتي',
+    phone: '0999111222',
+    password: process.env.SEED_PASSWORD,
+    areaId,
+  }
+  assert.equal((await request('/auth/register', null, { ...input, role: 'ADMIN' })).status, 400)
+  await ok('/auth/register', null, input)
+  assert.equal((await request('/auth/register', null, input)).status, 409)
+  const token = (await login('self')).accessToken
+  const me = await ok('/auth/me', token)
+  assert.equal(me.role, 'SUBSCRIBER')
+  assert.equal(me.areaId, areaId)
+  assert.equal((await ok('/wallet', token)).balance, 0)
+  assert.equal((await ok('/meters', token)).length, 0)
+  for (const viewer of [admin, regional])
+    assert.equal(
+      (await ok('/subscribers', viewer)).find((s) => s.id === me.id).user.area.name,
+      'الشهباء',
+    )
+  assert.equal((await request('/customers/' + me.id, other)).status, 404)
+  assert.equal((await request('/customers/' + me.id, user)).status, 404)
+  const url = '/meter-links',
+    body = { meterNo: '012345' }
+  assert.equal((await request(url, token, { meterNo: '1234' })).status, 400)
+  assert.equal((await request(url, token, { meterNo: '100234' })).status, 409)
+  const first = await ok(url, token, body)
+  assert.equal((await request(url, user, body)).status, 409)
+  assert.equal((await request(url, regional)).status, 403)
+  assert.equal((await ok(url, user)).length, 0)
+  const verdict = { areaId, tariffId: (await ok('/tariffs', admin))[0].id }
+  assert.equal((await request(url + '/' + first.id + '/approve', token, verdict)).status, 403)
+  await ok(url + '/' + first.id + '/reject', admin, { reason: 'يرجى تصحيح الرقم' })
+  const next = await ok(url, token, body)
+  const approve = () => request(url + '/' + next.id + '/approve', admin, verdict)
+  assert.deepEqual(
+    (await Promise.all([approve(), approve()])).map((r) => r.status).sort(),
+    [201, 409],
+  )
+  assert.equal((await ok('/meters', token))[0].readings.length, 0)
+  assert.equal((await ok('/invoices', token)).length, 0)
+  assert.equal((await ok('/notifications', token)).length, 2)
+  assert.equal((await ok(url, token))[0].state, 'APPROVED')
+  assert.ok((await ok('/notifications', admin)).some((n) => n.message.includes('012345')))
+})
+test('statement traces wallet payments and refunds without exposing another area', async () => {
+  const account = await db.user.findUniqueOrThrow({ where: { email: 'user05@teyar.test' } })
+  const path = '/customers/' + account.id
+  const personal = await ok(path, (await login('user05')).accessToken)
+  assert.ok(personal.entries.some((e) => e.source === 'بوابة الشحن التجريبية'))
+  const paid = personal.entries.find((e) => e.kind === 'PAYMENT')
+  const refund = personal.entries.find((e) => e.kind === 'REFUND')
+  assert.ok(paid.receipt)
+  assert.equal(refund.receipt, paid.receipt)
+  assert.equal(paid.meter, '100238')
+  assert.equal((await request(path, (await login('accountant2')).accessToken)).status, 404)
+  const staff = await db.user.findUniqueOrThrow({ where: { email: 'accountant@teyar.test' } })
+  await db.user.update({ where: { id: staff.id }, data: { areaId: account.areaId } })
+  const scoped = await ok(path, (await login('accountant')).accessToken)
+  assert.equal(scoped.wallet, undefined)
+  assert.deepEqual(
+    scoped.entries.map((e) => e.kind),
+    ['REFUND', 'PAYMENT'],
+  )
 })
