@@ -3,22 +3,46 @@ import { EmptyState } from '../feedback/States'
 import { Pagination } from '../navigation/Pagination'
 export function DataTable({ columns, rows }: { columns: string[]; rows: ReactNode[][] }) {
   const [selected, set] = useState(1),
-    pages = Math.ceil(rows.length / 8),
+    [size, resize] = useState(8),
+    pages = Math.ceil(rows.length / size),
     page = Math.min(pages, selected)
   if (!rows.length) return <EmptyState />
   return (
     <>
-      <div className="scroll">
+      {rows.length > 8 && (
+        <div className="between table-tools">
+          <small aria-live="polite">
+            عرض {(page - 1) * size + 1} – {Math.min(rows.length, page * size)} من {rows.length}
+          </small>
+          <label>
+            صفوف الصفحة{' '}
+            <select
+              value={size}
+              onChange={(e) => {
+                resize(Number(e.target.value))
+                set(1)
+              }}
+            >
+              {[8, 16, 32, 64].map((v) => (
+                <option key={v}>{v}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+      )}
+      <div className="scroll" tabIndex={0} role="region" aria-label={columns.join('، ')}>
         <table>
           <thead>
             <tr>
               {columns.map((c) => (
-                <th key={c}>{c}</th>
+                <th scope="col" key={c}>
+                  {c}
+                </th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {rows.slice((page - 1) * 8, page * 8).map((cells, i) => (
+            {rows.slice((page - 1) * size, page * size).map((cells, i) => (
               <tr key={i}>
                 {cells.map((v, j) => (
                   <td data-label={columns[j]} key={columns[j]}>

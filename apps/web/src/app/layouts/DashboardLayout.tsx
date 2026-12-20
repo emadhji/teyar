@@ -1,3 +1,5 @@
+import { QuickNavigation } from './QuickNavigation'
+import { CalendarDays } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { http } from '@/shared/infrastructure/api'
 import { useState, type ReactNode } from 'react'
@@ -46,12 +48,24 @@ export function DashboardLayout({
             </div>
           </div>
           <div className="profile">
+            <QuickNavigation role={user.role} />
             <NotificationMenu user={user} />
             <ThemeToggle />
           </div>
         </header>
         <main>
-          <h1>{title}</h1>
+          <div className="between page-heading">
+            <h1>{title}</h1>
+            <small>
+              <CalendarDays size={16} />
+              {new Date().toLocaleDateString('ar-SY-u-nu-latn', {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+              })}
+            </small>
+          </div>
           {notice.data && (
             <p role="status" className="panel" style={{ overflowWrap: 'anywhere' }}>
               {notice.data}

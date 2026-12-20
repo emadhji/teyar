@@ -1,3 +1,4 @@
+import { FinancialReport } from '@/shared/components/reports/FinancialReport'
 import { Button } from '@/shared/components/ui/Button'
 import { csvDownload } from '@/shared/infrastructure/csv'
 import { useState } from 'react'
@@ -198,19 +199,23 @@ export function Overview({ data: d, home }: { data: Data; home: boolean }) {
           </Button>
         </Card>
       )}
-      <MoneyStats bills={d.bills.filter((b) => !cycle || cycle === b.cycleId)} />
-      <Card>
-        <h2>مقارنة المناطق</h2>
-        <DataTable
-          columns={columns}
-          rows={rows.map((r) => [
-            r.name,
-            r.count,
-            ...[r.issued, r.paid, r.refunded, r.net, r.outstanding].map(money),
-            rate(r.paid, r.issued),
-          ])}
-        />
-      </Card>
+      <MoneyStats
+        bills={d.bills.filter((b) => meters.has(b.meterNo) && (!cycle || b.cycleId === cycle))}
+      />
+
+      <FinancialReport
+        printable={!home}
+        title="مقارنة المناطق"
+        scope={(area || 'كل المناطق') + ' · ' + (cycle || 'جميع الدورات')}
+        rows={rows.map((r) => ({ ...r, label: r.name }))}
+        columns={columns}
+        values={rows.map((r) => [
+          r.name,
+          r.count,
+          ...[r.issued, r.paid, r.refunded, r.net, r.outstanding].map(money),
+          rate(r.paid, r.issued),
+        ])}
+      />
     </>
   )
 }

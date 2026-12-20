@@ -1,3 +1,4 @@
+import { FinancialReport } from '@/shared/components/reports/FinancialReport'
 import { Input } from '@/shared/components/forms/Input'
 import { csvDownload } from '@/shared/infrastructure/csv'
 import { useState } from 'react'
@@ -108,15 +109,17 @@ export function Reports({ data }: { data: Region }) {
         </p>
       </Card>
       <MoneyStats bills={bills} />
-      <Card>
-        <DataTable
-          columns={columns}
-          rows={rows.map((r) => [
-            r.id,
-            ...[r.issued, r.paid, r.refunded, r.net, r.outstanding].map(money),
-          ])}
-        />
-      </Card>
+
+      <FinancialReport
+        title="مقارنة دورات الفوترة"
+        scope={(data.meters[0]?.area.name ?? '') + ' · ' + (cycle || 'جميع الدورات')}
+        rows={rows.map((r) => ({ ...r, label: r.id }))}
+        columns={columns}
+        values={rows.map((r) => [
+          r.id,
+          ...[r.issued, r.paid, r.refunded, r.net, r.outstanding].map(money),
+        ])}
+      />
     </>
   )
 }

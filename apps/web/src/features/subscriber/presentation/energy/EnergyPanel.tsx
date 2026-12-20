@@ -160,9 +160,7 @@ function History({ data, compact, meterNo }: { data: Energy; compact: boolean; m
           ))}
         </Select>
       </div>
-      <ConsumptionChart
-        data={rows.map((d) => ({ cycle: d.date.slice(5).replace('-', '/'), kwh: d.kwh }))}
-      />
+      <ConsumptionChart data={rows.map((d) => ({ cycle: d.date, kwh: d.kwh }))} />
       {compact ? (
         <Link className="text-link" to={'/subscriber/consumption?meter=' + meterNo}>
           سجل القراءات اليومي
