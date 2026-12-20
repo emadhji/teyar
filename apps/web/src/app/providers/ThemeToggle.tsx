@@ -3,7 +3,7 @@ import { useEffect } from 'react'
 import { create } from 'zustand'
 import { IconButton } from '@/shared/components/ui/IconButton'
 const useTheme = create<{ dark: boolean }>(() => ({
-  dark: localStorage.getItem('teyar-theme') === 'dark',
+  dark: localStorage.getItem('teyar-theme') !== 'light',
 }))
 export function ThemeToggle() {
   const { dark } = useTheme()

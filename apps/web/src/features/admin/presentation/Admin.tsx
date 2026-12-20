@@ -1,3 +1,4 @@
+import { Maintenance } from '@/features/maintenance/presentation/Maintenance'
 import { ReviewLinks } from '@/features/onboarding/presentation/ReviewLinks'
 import { useQuery } from '@tanstack/react-query'
 import type { Principal } from '@teyar/shared-types'
@@ -23,6 +24,8 @@ export default function Admin({ page, user }: { page: string; user: Principal })
     case 'users':
     case 'subscribers':
       return <Accounts data={data} self={user.id} sub={page === 'subscribers'} />
+    case 'maintenance':
+      return <Maintenance data={data} />
     case 'areas':
       return <Areas data={data} />
     case 'meters':

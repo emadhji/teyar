@@ -63,3 +63,7 @@
 - GET /meter-links للمدير ولصاحب الطلب وPOST /meter-links للمشترك.
 - POST /meter-links/:id/approve وPOST /meter-links/:id/reject للمدير فقط.
 - GET /customers/:id للمدير وصاحب الحساب والمحاسب ضمن نطاق منطقته.
+
+## صيانة الاتصال
+
+يُرجع GET /meters سجلات صيانة العداد ضمن faults وفق نطاق المستخدم. يستخدم المدير POST /admin/meters/:number/maintenance ويرسل action وfaultId وnote. تتسلسل الإجراءات من record ثم start ثم result إلى restore. يبدأ العداد المنقطع سابقاً من start. استخدم faultId بقيمة صفر لإنشاء بلاغ عند التسجيل أو بدء صيانة قديمة، وإلا أرسل رقم البلاغ. يلزم وصف من 3 إلى 500 محرف حتى خطوة التأكيد التي تقبل وصفاً فارغاً. يحدّث الخادم حالة البلاغ والعداد والإشعار والتدقيق في معاملة واحدة.

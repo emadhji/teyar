@@ -51,7 +51,15 @@ export function Faults({ data: d }: { data: Data }) {
               {date(h.at)} · {labels[h.state]} · {h.decision}
             </p>
           ))}
-          {['OPEN', 'IN_PROGRESS'].includes(t.state) && (
+          {d.meters.some((m) => m.number === t.meterNo && m.readings.length > 0) && (
+            <Link
+              className="text-link"
+              to={'/admin/maintenance?meter=' + t.meterNo + '&fault=' + t.id}
+            >
+              صيانة اتصال العداد وسجل الإصلاح
+            </Link>
+          )}
+          {!t.cause && ['OPEN', 'IN_PROGRESS'].includes(t.state) && (
             <Form path={'faults/' + id} title="تحديث البلاغ">
               <Select label="الحالة الجديدة" name="state">
                 {t.state === 'OPEN' ? (

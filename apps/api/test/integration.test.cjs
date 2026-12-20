@@ -471,3 +471,51 @@ test('statement traces wallet payments and refunds without exposing another area
     ['REFUND', 'PAYMENT'],
   )
 })
+test('outage lifecycle separates maintenance from connectivity and never synthesizes readings', async () => {
+  const meterNo = '100237',
+    url = '/admin/meters/' + meterNo + '/maintenance'
+  const token = (await login('user04')).accessToken
+  const count = async () =>
+    Promise.all([
+      db.reading.count({ where: { meterNo } }),
+      db.invoice.count({ where: { meterNo } }),
+    ])
+  const before = await count()
+  const start = { action: 'start', note: 'عطل في وحدة الاتصال', faultId: 0 }
+  assert.equal((await request(url, token, start)).status, 403)
+  assert.equal((await request('/admin/meters/012345/maintenance', admin, start)).status, 409)
+  await ok(url, admin, start)
+  const report = (await ok('/faults', token)).find((f) => f.cause === start.note)
+  assert.equal(report.state, 'IN_PROGRESS')
+  assert.equal(report.outageAt, null)
+  const faultId = report.id
+  assert.equal(
+    (
+      await request('/admin/faults/' + faultId, admin, {
+        state: 'RESOLVED',
+        decision: 'تم الإصلاح',
+      })
+    ).status,
+    409,
+  )
+  const restore = { action: 'restore', faultId, note: '' }
+  assert.equal((await request(url, admin, restore)).status, 409)
+  await ok(url, admin, { action: 'result', note: 'استبدال الوحدة', faultId })
+  const current = async () => (await ok('/meters', token))[0]
+  assert.equal((await current()).state, 'OFFLINE')
+  assert.deepEqual(
+    (await Promise.all([request(url, admin, restore), request(url, admin, restore)]))
+      .map((r) => r.status)
+      .sort(),
+    [201, 409],
+  )
+  assert.equal((await current()).state, 'ONLINE')
+  assert.ok((await current()).faults[0].restoredAt)
+  assert.ok((await ok('/notifications', token)).some((n) => n.message.includes('استعادة الاتصال')))
+  await ok(url, admin, { ...start, action: 'record' })
+  const next = (await current()).faults[0]
+  assert.ok(next.outageAt)
+  await ok(url, admin, { ...start, faultId: next.id })
+  assert.equal((await current()).faults.length, 2)
+  assert.deepEqual(await count(), before)
+})

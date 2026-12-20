@@ -15,6 +15,18 @@ class MetersController {
       orderBy: { number: 'asc' },
       include: {
         area: true,
+        faults: {
+          where: { cause: { not: null } },
+          orderBy: { id: 'desc' },
+          select: {
+            id: true,
+            cause: true,
+            outageAt: true,
+            repairStartedAt: true,
+            repairResult: true,
+            restoredAt: true,
+          },
+        },
         tariff: { include: { tiers: { orderBy: { fromKwh: 'asc' } } } },
         readings: { orderBy: { measuredAt: 'desc' }, take: 1 },
       },

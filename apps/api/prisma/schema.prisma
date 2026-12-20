@@ -254,15 +254,20 @@ model Objection {
 }
 
 model FaultReport {
-  category    String      @default("أخرى")
-  decision    String?
-  history     Json        @default("[]")
-  id          Int         @id @default(autoincrement())
-  meterNo     String
-  meter       Meter       @relation(fields: [meterNo], references: [number])
-  description String
-  state       TicketState @default(OPEN)
-  createdAt   DateTime    @default(now())
+  outageAt        DateTime?
+  repairStartedAt DateTime?
+  cause           String?
+  repairResult    String?
+  restoredAt      DateTime?
+  category        String      @default("أخرى")
+  decision        String?
+  history         Json        @default("[]")
+  id              Int         @id @default(autoincrement())
+  meterNo         String
+  meter           Meter       @relation(fields: [meterNo], references: [number])
+  description     String
+  state           TicketState @default(OPEN)
+  createdAt       DateTime    @default(now())
 
   @@index([meterNo])
   @@map("fault_reports")

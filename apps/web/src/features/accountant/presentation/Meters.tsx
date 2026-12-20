@@ -111,7 +111,19 @@ export function Meters({ data }: { data: Region }) {
               <Link className="text-link" to={'/accountant/subscribers?id=' + m.subscriberId}>
                 {owner(data, m.number)}
               </Link>,
-              statusLabel[meterStatus(m)],
+              <>
+                {statusLabel[meterStatus(m)]}
+                {m.faults?.some((r) => !r.restoredAt && r.repairStartedAt) && (
+                  <small> · قيد المعالجة</small>
+                )}
+                {'users' in data && m.readings.length > 0 && (
+                  <div>
+                    <Link className="text-link" to={'/admin/maintenance?meter=' + m.number}>
+                      الصيانة
+                    </Link>
+                  </div>
+                )}
+              </>,
               invoice ? (
                 <Link className="text-link" to={'/accountant/invoices?id=' + invoice.id}>
                   فاتورة {invoice.id}

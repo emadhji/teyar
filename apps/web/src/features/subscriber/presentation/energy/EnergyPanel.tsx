@@ -68,6 +68,15 @@ function MeterDetails({ meter }: { meter: Meter }) {
                 : 'غير متصل'}
           </Badge>
         </div>
+        {meter.readings.length > 0 && meter.state === 'OFFLINE' && (
+          <p>
+            سبب انقطاع الاتصال ·{' '}
+            {meter.faults?.find((r) => !r.restoredAt)?.cause ?? 'غير معروف، بانتظار الفحص الفني'} ·{' '}
+            <Link className="text-link" to="/subscriber/faults">
+              متابعة البلاغات
+            </Link>
+          </p>
+        )}
         <Detail title="المنطقة" value={meter.area.name} />
         <Detail title="الاشتراك" value={meter.tariff.name} />
         <Detail

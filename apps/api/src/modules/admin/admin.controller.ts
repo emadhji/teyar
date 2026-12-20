@@ -1,3 +1,4 @@
+import { maintain, RepairInput } from './maintenance'
 import { linkMeter } from '../accounts/link-meter'
 import { PriceChange, changePrices } from './prices'
 import {
@@ -186,11 +187,17 @@ export class AdminController {
       result: await drafts(tx, id),
     }))
   }
+  @Post('meters/:number/maintenance')
+  maintenance(@Current() user: Principal, @Param('number') number: string, @Body() b: RepairInput) {
+    return this.write(user, 'MAINTENANCE_' + b.action.toUpperCase(), (tx) =>
+      maintain(tx, number, b),
+    )
+  }
   @Post('faults/:id')
   fault(@Current() a: Principal, @Param('id', ParseIntPipe) id: number, @Body() b: FaultDecision) {
     return this.write(a, 'FAULT_' + b.state, async (tx) => {
       const row = await tx.faultReport.update({
-        where: { id, state: b.state === 'IN_PROGRESS' ? 'OPEN' : 'IN_PROGRESS' },
+        where: { id, cause: null, state: b.state === 'IN_PROGRESS' ? 'OPEN' : 'IN_PROGRESS' },
         data: b,
         include: { meter: true },
       })
