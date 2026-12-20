@@ -1,0 +1,36 @@
+# قاعدة البيانات
+
+راجع [المخطط الكامل](../apps/api/prisma/schema.prisma) و[ترحيل PostgreSQL الأول](../apps/api/prisma/migrations/20260101000000_init/migration.sql). يوضح الرسم العلاقات بين الجداول الثمانية عشر.
+
+```mermaid
+erDiagram
+  areas o|--o{ users : staff
+  users ||--o{ sessions : authenticates
+  users ||--o| subscribers : profile
+  users ||--o{ notifications : receives
+  users ||--o{ audit_logs : performs
+  users o|--o{ invoices : approves
+  users ||--o{ wallet_transactions : initiates
+  areas ||--o{ meters : contains
+  subscribers ||--o{ meters : owns
+  meters ||--o{ meter_readings : measures
+  tariffs ||--o{ meters : prices
+  tariffs ||--o{ tariff_tiers : defines
+  billing_cycles ||--o{ invoices : groups
+  meters ||--o{ invoices : billed
+  meter_readings ||--o{ invoices : opening
+  meter_readings ||--o{ invoices : closing
+  invoices ||--o{ invoice_items : contains
+  invoices ||--o| payments : settles
+  subscribers ||--o| wallets : holds
+  wallets ||--o{ wallet_transactions : records
+  wallet_transactions ||--o| payments : funds
+  invoices ||--o{ objections : disputed
+  meters ||--o{ fault_reports : concerns
+```
+
+- تخزّن القراءات بالكيلوواط الساعي بدقة ثلاث منازل عشرية. تُحسب المبالغ بالليرة السورية ويقرّب كل بند إلى أقرب ليرة.
+- تجمع المفاتيح الأجنبية المركبة رقم العداد مع معرف قراءة البداية والنهاية. يقيّد مفتاح فريد كل عداد بفاتورة واحدة للدورة نفسها.
+- لا يتكرر توقيت القياس للعداد نفسه. غياب قراءة الحد يمنع التهيئة من إنشاء فاتورة ناقصة.
+- يمنع PostgreSQL الرصيد السالب والمبالغ السالبة وتكرار دفعة الفاتورة. ترفض مشغلات قاعدة البيانات تعديل أو حذف صفوف سجل المحفظة وسجل التدقيق.
+- يتبع الاعتراض مالك الفاتورة والبلاغ مالك العداد. نقل ملكية العدادات مستبعد من هذه المرحلة ويتطلب حفظ تاريخ الاشتراك قبل دعمه.

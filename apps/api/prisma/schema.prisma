@@ -1,0 +1,276 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  ACCOUNTANT
+  SUBSCRIBER
+}
+
+enum MeterState {
+  ONLINE
+  OFFLINE
+}
+
+enum InvoiceStatus {
+  REVIEW
+  DRAFT
+  ISSUED
+  PAID
+}
+
+enum EntryType {
+  TOPUP
+  PAYMENT
+  REFUND
+}
+
+enum TicketState {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  REJECTED
+}
+
+model Area {
+  id     Int     @id @default(autoincrement())
+  name   String  @unique
+  staff  User[]
+  meters Meter[]
+
+  @@map("areas")
+}
+
+model User {
+  id            Int                 @id @default(autoincrement())
+  email         String              @unique
+  name          String
+  passwordHash  String
+  role          Role
+  active        Boolean             @default(true)
+  areaId        Int?
+  area          Area?               @relation(fields: [areaId], references: [id])
+  subscriber    Subscriber?
+  sessions      Session[]
+  notifications Notification[]
+  logs          AuditLog[]
+  approvals     Invoice[]
+  entries       WalletTransaction[]
+  createdAt     DateTime            @default(now())
+
+  @@map("users")
+}
+
+model Session {
+  id        String    @id @default(uuid())
+  userId    Int
+  user      User      @relation(fields: [userId], references: [id])
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model Subscriber {
+  id        Int     @id
+  user      User    @relation(fields: [id], references: [id])
+  accountNo String  @unique
+  meters    Meter[]
+  wallet    Wallet?
+
+  @@map("subscribers")
+}
+
+model Meter {
+  number       String        @id
+  subscriberId Int
+  subscriber   Subscriber    @relation(fields: [subscriberId], references: [id])
+  areaId       Int
+  area         Area          @relation(fields: [areaId], references: [id])
+  tariffId     Int
+  tariff       Tariff        @relation(fields: [tariffId], references: [id])
+  state        MeterState    @default(ONLINE)
+  readings     Reading[]
+  invoices     Invoice[]
+  faults       FaultReport[]
+
+  @@index([subscriberId])
+  @@index([areaId])
+  @@map("meters")
+}
+
+model Reading {
+  id         Int       @id @default(autoincrement())
+  meterNo    String
+  meter      Meter     @relation(fields: [meterNo], references: [number])
+  measuredAt DateTime  @db.Timestamptz(3)
+  kwh        Decimal   @db.Decimal(14, 3)
+  openingFor Invoice[] @relation("opening")
+  closingFor Invoice[] @relation("closing")
+
+  @@unique([meterNo, measuredAt])
+  @@unique([meterNo, id])
+  @@map("meter_readings")
+}
+
+model BillingCycle {
+  id       String    @id
+  startsAt DateTime  @db.Timestamptz(3)
+  endsAt   DateTime  @db.Timestamptz(3)
+  dueAt    DateTime  @db.Timestamptz(3)
+  invoices Invoice[]
+
+  @@map("billing_cycles")
+}
+
+model Tariff {
+  id     Int          @id @default(autoincrement())
+  code   String       @unique
+  name   String
+  tiers  TariffTier[]
+  meters Meter[]
+
+  @@map("tariffs")
+}
+
+model TariffTier {
+  id       Int    @id @default(autoincrement())
+  tariffId Int
+  tariff   Tariff @relation(fields: [tariffId], references: [id])
+  fromKwh  Int
+  price    Int
+
+  @@unique([tariffId, fromKwh])
+  @@map("tariff_tiers")
+}
+
+model Invoice {
+  id           Int           @id @default(autoincrement())
+  meterNo      String
+  meter        Meter         @relation(fields: [meterNo], references: [number])
+  cycleId      String
+  cycle        BillingCycle  @relation(fields: [cycleId], references: [id])
+  openingId    Int
+  opening      Reading       @relation("opening", fields: [meterNo, openingId], references: [meterNo, id])
+  closingId    Int
+  closing      Reading       @relation("closing", fields: [meterNo, closingId], references: [meterNo, id])
+  kwh          Decimal       @db.Decimal(14, 3)
+  total        Int
+  status       InvoiceStatus @default(DRAFT)
+  approvedById Int?
+  approvedBy   User?         @relation(fields: [approvedById], references: [id])
+  issuedAt     DateTime?
+  items        InvoiceItem[]
+  payment      Payment?
+  objections   Objection[]
+
+  @@unique([meterNo, cycleId])
+  @@map("invoices")
+}
+
+model InvoiceItem {
+  id        Int     @id @default(autoincrement())
+  invoiceId Int
+  invoice   Invoice @relation(fields: [invoiceId], references: [id])
+  kwh       Decimal @db.Decimal(14, 3)
+  price     Int
+  amount    Int
+
+  @@index([invoiceId])
+  @@map("invoice_items")
+}
+
+model Wallet {
+  subscriberId Int                 @id
+  subscriber   Subscriber          @relation(fields: [subscriberId], references: [id])
+  balance      Int                 @default(0)
+  entries      WalletTransaction[]
+
+  @@map("wallets")
+}
+
+model WalletTransaction {
+  id           Int       @id @default(autoincrement())
+  walletId     Int
+  wallet       Wallet    @relation(fields: [walletId], references: [subscriberId])
+  kind         EntryType
+  amount       Int
+  balanceAfter Int
+  reference    String    @unique
+  actorId      Int
+  actor        User      @relation(fields: [actorId], references: [id])
+  createdAt    DateTime  @default(now())
+  payment      Payment?
+
+  @@index([walletId, createdAt])
+  @@map("wallet_transactions")
+}
+
+model Payment {
+  id        Int               @id @default(autoincrement())
+  invoiceId Int               @unique
+  invoice   Invoice           @relation(fields: [invoiceId], references: [id])
+  entryId   Int               @unique
+  entry     WalletTransaction @relation(fields: [entryId], references: [id])
+  receipt   String            @unique @default(uuid())
+  paidAt    DateTime          @default(now())
+
+  @@map("payments")
+}
+
+model Objection {
+  id        Int         @id @default(autoincrement())
+  invoiceId Int
+  invoice   Invoice     @relation(fields: [invoiceId], references: [id])
+  reason    String
+  state     TicketState @default(OPEN)
+  decision  String?
+  createdAt DateTime    @default(now())
+
+  @@index([invoiceId])
+  @@map("objections")
+}
+
+model FaultReport {
+  id          Int         @id @default(autoincrement())
+  meterNo     String
+  meter       Meter       @relation(fields: [meterNo], references: [number])
+  description String
+  state       TicketState @default(OPEN)
+  createdAt   DateTime    @default(now())
+
+  @@index([meterNo])
+  @@map("fault_reports")
+}
+
+model Notification {
+  id        Int       @id @default(autoincrement())
+  userId    Int
+  user      User      @relation(fields: [userId], references: [id])
+  message   String
+  createdAt DateTime  @default(now())
+  readAt    DateTime?
+
+  @@index([userId, createdAt])
+  @@map("notifications")
+}
+
+model AuditLog {
+  id        Int      @id @default(autoincrement())
+  actorId   Int
+  actor     User     @relation(fields: [actorId], references: [id])
+  action    String
+  target    String
+  createdAt DateTime @default(now())
+
+  @@index([actorId, createdAt])
+  @@map("audit_logs")
+}

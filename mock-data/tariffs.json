@@ -1,0 +1,30 @@
+[
+  {
+    "code": "HOME",
+    "name": "منزلي",
+    "tiers": [
+      {
+        "fromKwh": 0,
+        "price": 100
+      },
+      {
+        "fromKwh": 200,
+        "price": 200
+      }
+    ]
+  },
+  {
+    "code": "SHOP",
+    "name": "تجاري",
+    "tiers": [
+      {
+        "fromKwh": 0,
+        "price": 300
+      },
+      {
+        "fromKwh": 500,
+        "price": 400
+      }
+    ]
+  }
+]

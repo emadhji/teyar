@@ -1,0 +1,142 @@
+[
+  {
+    "number": "100234",
+    "accountNo": "S001",
+    "area": "الفرقان",
+    "tariff": "HOME",
+    "state": "ONLINE"
+  },
+  {
+    "number": "100235",
+    "accountNo": "S002",
+    "area": "الشهباء",
+    "tariff": "HOME",
+    "state": "ONLINE"
+  },
+  {
+    "number": "100236",
+    "accountNo": "S003",
+    "area": "الحمدانية",
+    "tariff": "HOME",
+    "state": "ONLINE"
+  },
+  {
+    "number": "100237",
+    "accountNo": "S004",
+    "area": "الجميلية",
+    "tariff": "HOME",
+    "state": "OFFLINE"
+  },
+  {
+    "number": "100238",
+    "accountNo": "S005",
+    "area": "الفرقان",
+    "tariff": "SHOP",
+    "state": "ONLINE"
+  },
+  {
+    "number": "100239",
+    "accountNo": "S006",
+    "area": "الشهباء",
+    "tariff": "HOME",
+    "state": "ONLINE"
+  },
+  {
+    "number": "100240",
+    "accountNo": "S007",
+    "area": "الحمدانية",
+    "tariff": "HOME",
+    "state": "ONLINE"
+  },
+  {
+    "number": "100241",
+    "accountNo": "S008",
+    "area": "الجميلية",
+    "tariff": "HOME",
+    "state": "ONLINE"
+  },
+  {
+    "number": "100242",
+    "accountNo": "S009",
+    "area": "الفرقان",
+    "tariff": "HOME",
+    "state": "ONLINE"
+  },
+  {
+    "number": "100243",
+    "accountNo": "S010",
+    "area": "الشهباء",
+    "tariff": "SHOP",
+    "state": "ONLINE"
+  },
+  {
+    "number": "100244",
+    "accountNo": "S011",
+    "area": "الحمدانية",
+    "tariff": "HOME",
+    "state": "ONLINE"
+  },
+  {
+    "number": "100245",
+    "accountNo": "S012",
+    "area": "الجميلية",
+    "tariff": "HOME",
+    "state": "ONLINE"
+  },
+  {
+    "number": "100246",
+    "accountNo": "S013",
+    "area": "الفرقان",
+    "tariff": "HOME",
+    "state": "ONLINE"
+  },
+  {
+    "number": "100247",
+    "accountNo": "S014",
+    "area": "الشهباء",
+    "tariff": "HOME",
+    "state": "ONLINE"
+  },
+  {
+    "number": "100248",
+    "accountNo": "S015",
+    "area": "الحمدانية",
+    "tariff": "SHOP",
+    "state": "ONLINE"
+  },
+  {
+    "number": "100249",
+    "accountNo": "S016",
+    "area": "الجميلية",
+    "tariff": "HOME",
+    "state": "ONLINE"
+  },
+  {
+    "number": "100250",
+    "accountNo": "S017",
+    "area": "الفرقان",
+    "tariff": "HOME",
+    "state": "ONLINE"
+  },
+  {
+    "number": "100251",
+    "accountNo": "S018",
+    "area": "الشهباء",
+    "tariff": "HOME",
+    "state": "ONLINE"
+  },
+  {
+    "number": "100252",
+    "accountNo": "S019",
+    "area": "الحمدانية",
+    "tariff": "HOME",
+    "state": "ONLINE"
+  },
+  {
+    "number": "100253",
+    "accountNo": "S020",
+    "area": "الجميلية",
+    "tariff": "SHOP",
+    "state": "ONLINE"
+  }
+]
