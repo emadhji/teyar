@@ -1,3 +1,4 @@
+import { useMeters } from '@/features/subscriber/presentation/usePortal'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -31,6 +32,10 @@ export function Welcome() {
   return (
     <Card className="balance">
       <h2>{pending ? 'طلب الربط قيد المراجعة' : 'مرحباً بك في تيّار'}</h2>
+      <p>
+        ✓ إنشاء الحساب · ✓ تحديد المنطقة ·{' '}
+        {pending ? '✓ إرسال الطلب · بانتظار الموافقة' : 'الخطوة التالية ربط عداد'}
+      </p>
       <span>
         {pending
           ? 'رقم العداد ' + pending.meterNo + ' · سنُشعرك بالقرار.'
@@ -91,6 +96,7 @@ function MeterGuide() {
   )
 }
 export function Links() {
+  const meters = useMeters()
   const requests = useRequests(),
     client = useQueryClient()
   const [meter, set] = useState('')
@@ -158,10 +164,10 @@ export function Links() {
                 <b>
                   عداد {r.meterNo} · {date(r.createdAt)}
                 </b>
-                <strong>{labels[r.state]}</strong>
+                <strong>{r.state === 'APPROVED' ? 'تمت الموافقة' : labels[r.state]}</strong>
               </div>
               {r.reason && <p>سبب الرفض · {r.reason}</p>}
-              {r.state === 'APPROVED' && (
+              {r.state === 'APPROVED' && meters.data?.some((m) => m.number === r.meterNo) && (
                 <Link className="text-link" to={'/subscriber/meters?meter=' + r.meterNo}>
                   عرض العداد
                 </Link>

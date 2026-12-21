@@ -10,6 +10,16 @@ export async function linkMeter(tx: Prisma.TransactionClient, assignment: Assign
     throw new ConflictException()
   if (!(await tx.subscriber.count({ where: { id: subscriberId, user: { active: true } } })))
     throw new ConflictException()
-  await tx.meter.create({ data: { ...assignment, state: 'OFFLINE' } })
+  const current = await tx.meter.findUnique({ where: { number } })
+  if (current) {
+    if (current.subscriberId !== null || current.areaId !== areaId) throw new ConflictException()
+    await tx.meter.update({
+      where: { number, subscriberId: null },
+      data: { subscriberId, tariffId: assignment.tariffId, budget: null },
+    })
+  } else await tx.meter.create({ data: { ...assignment, state: 'OFFLINE' } })
+  await tx.meterAssignment.create({
+    data: { subscriberId, meterNo: number, startedAt: new Date() },
+  })
   await tx.user.updateMany({ where: { id: subscriberId, areaId: null }, data: { areaId } })
 }

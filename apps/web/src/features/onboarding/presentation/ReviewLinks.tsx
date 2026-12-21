@@ -38,6 +38,7 @@ export function ReviewLinks({ data }: { data: Data }) {
       ),
   )
   const r = rows.find((row) => row.id === id)
+  const existing = data.meters.find((m) => m.number === r?.meterNo)
   return (
     <>
       <Card className="stack">
@@ -111,16 +112,27 @@ export function ReviewLinks({ data }: { data: Data }) {
                 label="منطقة خدمة العداد"
                 name="areaId"
                 required
-                defaultValue={r.subscriber?.user.areaId ?? ''}
+                defaultValue={
+                  data.areas.find((a) => a.name === existing?.area.name)?.id ??
+                  r.subscriber?.user.areaId ??
+                  ''
+                }
               >
                 <option value="">اختر المنطقة</option>
-                {data.areas.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.name}
-                  </option>
-                ))}
+                {data.areas
+                  .filter((a) => !existing || a.name === existing.area.name)
+                  .map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name}
+                    </option>
+                  ))}
               </Select>
-              <Select label="التعرفة" name="tariffId" required defaultValue="">
+              <Select
+                label="التعرفة"
+                name="tariffId"
+                required
+                defaultValue={existing?.tariff.id ?? ''}
+              >
                 <option value="">اختر التعرفة</option>
                 {data.tariffs.map((t) => (
                   <option key={t.id} value={t.id}>

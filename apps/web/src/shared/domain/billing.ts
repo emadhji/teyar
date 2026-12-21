@@ -1,5 +1,6 @@
 import type { MeterSummary } from '@teyar/shared-types'
 export type Meter = MeterSummary & {
+  assignments?: { id: number; startedAt: string | null }[]
   faults?: Repair[]
   budget: number | null
   tariff: { id?: number; name: string; tiers: { fromKwh: number; price: number }[] }
@@ -20,6 +21,10 @@ export type Receipt = {
   id: number
 }
 export type Bill = {
+  assignmentId?: number
+  assignment?: { subscriberId: number; subscriber: { accountNo: string; user: { name: string } } }
+  meter?: { area: { name: string } }
+  remindedAt?: string | null
   id: number
   cycleId: string
   meterNo: string
@@ -35,6 +40,8 @@ export type Bill = {
 }
 export type Stage = 'OPEN' | 'IN_PROGRESS' | 'RESOLVED' | 'REJECTED'
 export type Ticket = {
+  restoredAt?: string | null
+  repairStartedAt?: string | null
   cause?: string | null
   id: number
   state: Stage

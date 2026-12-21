@@ -10,6 +10,7 @@ const LoginPage = lazy(() =>
   import('@/features/auth/presentation/LoginPage').then((m) => ({ default: m.LoginPage })),
 )
 const Accountant = lazy(() => import('@/features/accountant/presentation/Accountant'))
+const SubscriberLayout = lazy(() => import('../layouts/SubscriberLayout'))
 const Subscriber = lazy(() => import('@/features/subscriber/presentation/Subscriber'))
 const Admin = lazy(() => import('@/features/admin/presentation/Admin'))
 export function App() {
@@ -18,8 +19,11 @@ export function App() {
   if (session.isPending) return <LoadingSpinner />
   if (session.isError) return <ErrorState retry={session.refetch} />
   const user = session.data
+  const verify = pathname.match(/^\/verify\/(\d+)$/)?.[1]
+  if (user && verify)
+    return <Navigate replace to={roleHome[user.role] + '/invoices?id=' + verify} />
   if (!user)
-    return pathname === '/login' || pathname === '/register' ? (
+    return verify || pathname === '/login' || pathname === '/register' ? (
       <Suspense fallback={<LoadingSpinner />}>
         {pathname === '/register' ? <Register /> : <LoginPage />}
       </Suspense>
@@ -31,19 +35,18 @@ export function App() {
     (item) => pathname === home + (item.slug ? '/' + item.slug : ''),
   )
   if (!page) return <Navigate replace to={home} />
-  return (
-    <DashboardLayout
-      user={user}
-      title={
-        page.slug
-          ? page.label
-          : 'لوحة ' + (user.role === 'SUBSCRIBER' ? 'المشترك' : roleNames[user.role])
-      }
-    >
+  if (user.role === 'SUBSCRIBER')
+    return (
       <Suspense fallback={<LoadingSpinner />}>
-        {user.role === 'SUBSCRIBER' ? (
-          <Subscriber key={user.id} page={page.slug} />
-        ) : user.role === 'ACCOUNTANT' ? (
+        <SubscriberLayout user={user} page={page.slug} title={page.label}>
+          <Subscriber key={user.id + page.slug} page={page.slug} />
+        </SubscriberLayout>
+      </Suspense>
+    )
+  return (
+    <DashboardLayout user={user} title={page.slug ? page.label : 'لوحة ' + roleNames[user.role]}>
+      <Suspense fallback={<LoadingSpinner />}>
+        {user.role === 'ACCOUNTANT' ? (
           <Accountant user={user} page={page.slug} key={user.id + page.slug} />
         ) : (
           <Admin key={user.id + page.slug} user={user} page={page.slug} />

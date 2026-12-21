@@ -17,6 +17,7 @@ export type LinkRequest = {
   subscriber?: { accountNo: string; user: Identity }
 }
 export type Customer = {
+  assignments: { id: number; meterNo: string; startedAt: string | null; endedAt: string | null }[]
   id: number
   accountNo: string
   user: Identity

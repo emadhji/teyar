@@ -1,6 +1,6 @@
 import { it, expect } from 'vitest'
 import type { Invoice } from '../domain/models'
-import { totals, comparison, movements } from './summary'
+import { monthlyCash, totals, comparison, movements } from './summary'
 const cycle = { id: '2026-04', startsAt: '2026-04-01', endsAt: '2026-05-01', dueAt: '2026-05-15' }
 const base: Invoice = {
   id: 1,
@@ -52,4 +52,19 @@ it('compares only the last three earlier cycles for the selected meter', () => {
     { average: 100, change: 125 },
   )
   expect(comparison(base, prior.slice(2))).toBeNull()
+})
+it('reports refunds in their own UTC month independently of billing cycle', () => {
+  expect(
+    monthlyCash([
+      {
+        ...base,
+        status: 'PAID',
+        payment: { ...payment, refund: { ...refund, createdAt: '2026-06-01' } },
+      },
+      { ...base, status: 'PAID', payment },
+    ]),
+  ).toEqual([
+    { month: '2026-06', paid: 0, refunded: 25000, net: -25000 },
+    { month: '2026-05', paid: 50000, refunded: 0, net: 50000 },
+  ])
 })

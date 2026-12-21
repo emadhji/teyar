@@ -3,7 +3,7 @@ import { money } from '@/shared/format'
 import type { DocumentData } from './document'
 
 // Let the browser shape Arabic and mixed-direction text with the local fonts.
-export async function savePdf(doc: DocumentData, name: string) {
+export async function savePdf(doc: DocumentData, name: string, qr?: HTMLCanvasElement | null) {
   await document.fonts.ready
   const pdf = new jsPDF('portrait', 'pt', 'a4')
   const lines = [['المشترك', name], ...doc.lines, ['المبلغ', money(doc.total)]]
@@ -42,6 +42,7 @@ export async function savePdf(doc: DocumentData, name: string) {
     c.direction = 'rtl'
     c.font = '28px "IBM Plex Sans Arabic"'
     c.fillText('تيّار  ·  مستند تجريبي  ·  جميع المبالغ بالليرة السورية', 1140, 1680)
+    if (qr) c.drawImage(qr, 36, 23, 160, 160)
     pdf.addImage(canvas.toDataURL('image/jpeg', 0.96), 'JPEG', 0, 0, 595, 842)
   }
   pdf.save(doc.file + '.pdf')

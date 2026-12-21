@@ -18,7 +18,8 @@ export function Home() {
           <HomeContent />
         ) : (
           <Card className="stack">
-            <h2>بانتظار أول قراءة إلكترونية</h2>
+            <h2>تم ربط عدادك بنجاح</h2>
+            <p>بانتظار أول قراءة إلكترونية. لا حاجة إلى طلب ربط جديد.</p>
             {rows.map((m) => (
               <Link
                 className="text-link"

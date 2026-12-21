@@ -8,6 +8,8 @@ export function useResource<T>(name: string, queryFn: () => Promise<T>, enabled 
     queryKey: ['subscriber', user?.id, name],
     queryFn,
     refetchOnMount: name === 'meters' ? 'always' : true,
+    refetchInterval: name === 'meters' ? 20000 : false,
+    refetchOnWindowFocus: name === 'meters' ? 'always' : true,
     enabled: enabled && !!user,
   })
 }

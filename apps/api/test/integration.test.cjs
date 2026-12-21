@@ -519,3 +519,65 @@ test('outage lifecycle separates maintenance from connectivity and never synthes
   assert.equal((await current()).faults.length, 2)
   assert.deepEqual(await count(), before)
 })
+test('paid assignment can be released and reassigned without transferring history', async () => {
+  const password = process.env.SEED_PASSWORD
+  const old = (await login('user02')).accessToken,
+    next = (await login('user03')).accessToken
+  const [meter] = await ok('/meters', old)
+  const meterNo = meter.number,
+    url = '/assignments/' + meter.assignments[0].id + '/unlink'
+  const body = { password, reason: 'تغيير العنوان' }
+  assert.equal((await request(url, old, body)).status, 409)
+  assert.equal((await request(url, next, body)).status, 404)
+  const draft = await db.invoice.findFirst({ where: { meterNo, status: 'DRAFT' } })
+  if (draft) await ok('/invoices/' + draft.id + '/approve', admin, {})
+  const bills = await ok('/invoices', old)
+  const reminder = '/invoices/' + bills[0].id + '/remind'
+  await ok(reminder, admin, {})
+  assert.equal((await request(reminder, admin, {})).status, 409)
+  assert.equal((await request(reminder, old, {})).status, 403)
+  await ok('/wallet/topups', old, {
+    amount: 900000,
+    requestId: randomUUID(),
+    password,
+    method: 'card',
+  })
+  for (const bill of bills) await ok('/invoices/' + bill.id + '/pay', old, { password })
+  const balance = (await ok('/wallet', old)).balance
+  await ok('/faults', old, { meterNo, description: 'بلاغ الحساب السابق' })
+  const first = await ok(url, old, body)
+  assert.equal((await request(url, old, body)).status, 409)
+  await ok('/unlinks/' + first.id, admin, { state: 'REJECTED', decision: 'مراجعة البيانات' })
+  const row = await ok(url, old, body)
+  const approve = () => request('/unlinks/' + row.id, admin, { state: 'APPROVED', decision: '' })
+  assert.deepEqual(
+    (await Promise.all([approve(), approve()])).map((r) => r.status).sort(),
+    [201, 409],
+  )
+  assert.equal((await ok('/meters', old)).length, 0)
+  const link = await ok('/meter-links', next, { meterNo })
+  await ok('/meter-links/' + link.id + '/approve', admin, {
+    areaId: meter.areaId,
+    tariffId: meter.tariffId,
+  })
+  assert.equal((await ok('/meters', next)).find((m) => m.number === meterNo).readings.length, 0)
+  assert.equal((await ok('/meters/' + meterNo + '/readings', next)).length, 0)
+  assert.equal(
+    (await ok('/invoices', next)).some((i) => i.meterNo === meterNo),
+    false,
+  )
+  assert.equal((await ok('/payments', next)).length, 0)
+  assert.equal(
+    (await ok('/faults', next)).some((f) => f.meterNo === meterNo),
+    false,
+  )
+  assert.equal((await ok('/invoices', old)).length, bills.length)
+  assert.equal((await ok('/payments', old)).length, bills.length)
+  assert.equal((await ok('/wallet', old)).balance, balance)
+  const profile = await ok('/customers/' + (await ok('/auth/me', old)).id, old)
+  assert.ok(profile.assignments.some((a) => a.meterNo === meterNo && a.endedAt))
+  assert.equal(profile.meters.length, 0)
+  await db.reading.create({ data: { meterNo, measuredAt: new Date(), kwh: 12345 } })
+  assert.equal((await ok('/meters/' + meterNo + '/readings', old)).length, 0)
+  assert.equal((await ok('/meters/' + meterNo + '/readings', next)).length, 1)
+})

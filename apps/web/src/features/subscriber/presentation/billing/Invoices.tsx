@@ -76,6 +76,7 @@ export function Invoices() {
               )}
             </Card>
           )
+        if (params.has('id')) return <Card>الفاتورة غير متاحة لهذا الحساب.</Card>
         const filtered = list.filter(
           (b) =>
             [b.cycleId, String(b.id), b.meterNo].some((v) => v.includes(query.trim())) &&

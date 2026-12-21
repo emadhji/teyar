@@ -1,3 +1,4 @@
+import { AssignmentsController } from './assignments.controller'
 import { CustomerController } from './customer.controller'
 import { OnboardingController } from './onboarding.controller'
 import { SubscriberController } from './subscriber.controller'
@@ -28,6 +29,7 @@ class AccountsController {
                 OR: [
                   { user: { areaId: user.areaId ?? -1 } },
                   { meters: { some: meterScope(user) } },
+                  { assignments: { some: { meter: meterScope(user) } } },
                 ],
               },
       include: { user: { select: { ...profile, area: { select: { name: true } } } } },
@@ -52,6 +54,12 @@ class AccountsController {
   }
 }
 @Module({
-  controllers: [AccountsController, SubscriberController, CustomerController, OnboardingController],
+  controllers: [
+    AssignmentsController,
+    AccountsController,
+    SubscriberController,
+    CustomerController,
+    OnboardingController,
+  ],
 })
 export class AccountsModule {}

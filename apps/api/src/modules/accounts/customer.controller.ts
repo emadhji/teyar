@@ -14,7 +14,13 @@ export class CustomerController {
       where: {
         id,
         ...(staff
-          ? { OR: [{ user: { areaId: user.areaId ?? -1 } }, { meters: { some: scope } }] }
+          ? {
+              OR: [
+                { user: { areaId: user.areaId ?? -1 } },
+                { meters: { some: scope } },
+                { assignments: { some: { meter: scope } } },
+              ],
+            }
           : {}),
       },
       select: {
@@ -30,6 +36,11 @@ export class CustomerController {
             area: { select: { name: true } },
             tariff: { select: { name: true } },
           },
+        },
+        assignments: {
+          where: staff ? { meter: scope } : {},
+          orderBy: { id: 'desc' },
+          select: { id: true, meterNo: true, startedAt: true, endedAt: true },
         },
         wallet: staff ? false : { select: { balance: true } },
       },
@@ -64,6 +75,7 @@ export class CustomerController {
       select: {
         id: true,
         reference: true,
+        method: true,
         kind: true,
         amount: true,
         createdAt: true,
@@ -86,7 +98,7 @@ export class CustomerController {
           source:
             e.kind === 'TOPUP'
               ? e.reference.startsWith('demo:')
-                ? 'بوابة الشحن التجريبية'
+                ? (e.method ?? 'بوابة الشحن التجريبية')
                 : 'شحن المحفظة'
               : e.kind === 'REFUND'
                 ? 'استرداد عن اعتراض ' + e.refund?.objectionId

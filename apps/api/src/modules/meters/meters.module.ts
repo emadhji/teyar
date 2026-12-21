@@ -15,8 +15,20 @@ class MetersController {
       orderBy: { number: 'asc' },
       include: {
         area: true,
+        assignments: {
+          where: {
+            endedAt: null,
+            ...(user.role === 'SUBSCRIBER' ? { subscriberId: user.id } : {}),
+          },
+          select: { id: true, startedAt: true },
+        },
         faults: {
-          where: { cause: { not: null } },
+          where: {
+            cause: { not: null },
+            ...(user.role === 'SUBSCRIBER'
+              ? { assignment: { endedAt: null, subscriberId: user.id } }
+              : {}),
+          },
           orderBy: { id: 'desc' },
           select: {
             id: true,
@@ -28,14 +40,30 @@ class MetersController {
           },
         },
         tariff: { include: { tiers: { orderBy: { fromKwh: 'asc' } } } },
-        readings: { orderBy: { measuredAt: 'desc' }, take: 1 },
+        readings: {
+          where: {
+            assignment: {
+              endedAt: null,
+              ...(user.role === 'SUBSCRIBER' ? { subscriberId: user.id } : {}),
+            },
+          },
+          orderBy: { measuredAt: 'desc' },
+          take: 1,
+        },
       },
     })
   }
   @Get(':number/readings')
   history(@Current() user: Principal, @Param('number') meterNo: string) {
     return this.db.reading.findMany({
-      where: { meterNo, meter: meterScope(user) },
+      where: {
+        meterNo,
+        meter: meterScope(user),
+        assignment: {
+          endedAt: null,
+          ...(user.role === 'SUBSCRIBER' ? { subscriberId: user.id } : {}),
+        },
+      },
       orderBy: { measuredAt: 'desc' },
       take: 366,
     })

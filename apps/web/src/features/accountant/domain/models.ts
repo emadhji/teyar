@@ -8,7 +8,7 @@ export type Invoice = Omit<Bill, 'status' | 'issuedAt'> & {
 export type Objection = Ticket & { invoiceId: number; reason: string }
 export type Region = {
   regionName?: string
-  meters: (Meter & { subscriberId: number })[]
+  meters: (Meter & { subscriberId: number | null })[]
   subscribers: {
     id: number
     accountNo: string

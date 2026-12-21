@@ -3,16 +3,18 @@ import { loadRegion } from '@/features/accountant/infrastructure/region'
 import type { Data } from '../domain/models'
 const get = async <K extends keyof Data>(path: string) => (await http.get<Data[K]>('/' + path)).data
 export async function loadAdmin(): Promise<Data> {
-  const [region, users, areas, tariffs, faults, logs, settings] = await Promise.all([
-    loadRegion(),
-    get<'users'>('users'),
-    get<'areas'>('areas'),
-    get<'tariffs'>('tariffs'),
-    get<'faults'>('faults'),
-    get<'logs'>('audit-logs'),
-    get<'settings'>('admin/settings'),
-  ])
-  return { ...region, users, areas, tariffs, faults, logs, settings }
+  const [region, users, areas, tariffs, faults, logs, settings, recentRegistrations] =
+    await Promise.all([
+      loadRegion(),
+      get<'users'>('users'),
+      get<'areas'>('areas'),
+      get<'tariffs'>('tariffs'),
+      get<'faults'>('faults'),
+      get<'logs'>('audit-logs'),
+      get<'settings'>('admin/settings'),
+      get<'recentRegistrations'>('admin/registrations'),
+    ])
+  return { ...region, users, areas, tariffs, faults, logs, settings, recentRegistrations }
 }
 export async function save(path: string, form: FormData) {
   const body: Record<string, string | number> = {}

@@ -12,14 +12,15 @@ import {
   Post,
 } from '@nestjs/common'
 import { ApiBearerAuth, ApiProperty } from '@nestjs/swagger'
-import { IsInt, IsUUID, Max, Min } from 'class-validator'
+import { IsOptional, IsIn, IsInt, IsUUID, Max, Min } from 'class-validator'
 import { Prisma } from '@prisma/client'
 import type { Principal } from '@teyar/shared-types'
 import { Database } from '../../database/database.module'
-import { Current, meterScope, Roles } from '../auth/access'
+import { Current, historyScope, Roles } from '../auth/access'
 import { DemoGateway } from '../../integrations/payment-gateway'
 
 class Topup extends Confirmation {
+  @IsOptional() @IsIn(['wallet', 'card', 'voucher']) method?: 'wallet' | 'card' | 'voucher'
   @ApiProperty() @IsInt() @Min(1) @Max(1000000) amount!: number
   @ApiProperty() @IsUUID() requestId!: string
 }
@@ -62,6 +63,13 @@ class FinanceController {
         const entry = await tx.walletTransaction.create({
           data: {
             kind: 'TOPUP',
+            method: body.method
+              ? {
+                  wallet: 'محفظة إلكترونية تجريبية',
+                  card: 'بطاقة تجريبية',
+                  voucher: 'قسيمة تجريبية',
+                }[body.method]
+              : null,
             walletId: user.id,
             actorId: user.id,
             amount: body.amount,
@@ -84,7 +92,7 @@ class FinanceController {
   @Get('payments')
   payments(@Current() user: Principal) {
     return this.db.payment.findMany({
-      where: { invoice: { meter: meterScope(user) } },
+      where: { invoice: historyScope(user) },
       include: { entry: { select: { amount: true } }, refund: true },
       orderBy: { paidAt: 'desc' },
     })
@@ -100,7 +108,7 @@ class FinanceController {
     return this.db.$transaction(async (tx) => {
       // Claim the invoice first. Any failed debit rolls this status change back.
       const [bill] = await tx.invoice.updateManyAndReturn({
-        where: { id, status: 'ISSUED', meter: { subscriberId: user.id }, total: { gt: 0 } },
+        where: { id, status: 'ISSUED', assignment: { subscriberId: user.id }, total: { gt: 0 } },
         data: { status: 'PAID' },
       })
       if (!bill) throw new NotFoundException('No payable invoice')

@@ -32,8 +32,8 @@ export const portal = {
   tickets: (kind: string) => get<Ticket[]>('/' + kind),
   budget: (meter: string, amount: number) =>
     post('/account/meters/' + encodeURIComponent(meter) + '/budget', { amount }),
-  topup: (amount: number, requestId: string, password: string) =>
-    post<Entry>('/wallet/topups', { amount, requestId, password }),
+  topup: (amount: number, requestId: string, password: string, method: string) =>
+    post<Entry>('/wallet/topups', { amount, requestId, password, method }),
   pay: (id: number, password: string) => post<Receipt>('/invoices/' + id + '/pay', { password }),
   contact: (email: string, phone: string, password: string) =>
     post('/account/contact', { email, phone, password }),

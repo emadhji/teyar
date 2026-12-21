@@ -12,14 +12,14 @@ export class RepairInput {
 export async function maintain(tx: Prisma.TransactionClient, meterNo: string, b: RepairInput) {
   const meter = await tx.meter.findUniqueOrThrow({
     where: { number: meterNo },
-    include: { readings: { take: 1 } },
+    include: { readings: { where: { assignment: { endedAt: null } }, take: 1 } },
   })
   const active = await tx.faultReport.findFirst({
     where: { meterNo, cause: { not: null }, restoredAt: null },
   })
   const note = b.note.trim(),
     now = new Date()
-  if (!meter.readings.length) throw new ConflictException()
+  if (!meter.subscriberId || !meter.readings.length) throw new ConflictException()
   if (b.action !== 'restore' && note.length < 3) throw new BadRequestException()
   let id = b.faultId,
     decision: string
@@ -41,6 +41,7 @@ export async function maintain(tx: Prisma.TransactionClient, meterNo: string, b:
         where: {
           id,
           meterNo,
+          assignment: { endedAt: null },
           state: { in: record ? ['OPEN'] : ['OPEN', 'IN_PROGRESS'] },
           restoredAt: null,
         },

@@ -4,7 +4,7 @@ import { Card } from '@/shared/components/ui/Card'
 import { DataTable } from '@/shared/components/tables/DataTable'
 import { Select } from '@/shared/components/forms/Select'
 import { Skeleton, ErrorState } from '@/shared/components/feedback/States'
-import { money } from '@/shared/format'
+import { money, date } from '@/shared/format'
 import { onboarding } from '../infrastructure/service'
 import type { Customer as Profile } from '../domain/models'
 import './links.css'
@@ -132,6 +132,19 @@ export function Customer({ id }: { id: number }) {
         ) : (
           <p>{p.wallet ? 'لا يوجد عداد مرتبط بعد.' : 'لا يوجد عداد مرتبط في منطقتك.'}</p>
         )}
+      </Card>
+      <Card className="stack">
+        <h2>سجل ارتباط العدادات</h2>
+        {!p.assignments.length && <p>لا توجد ارتباطات سابقة</p>}
+        {p.assignments.map((a) => (
+          <div key={a.id} className="between">
+            <b>عداد {a.meterNo}</b>
+            <span>
+              {a.startedAt ? date(a.startedAt) : 'بداية غير مسجلة'} ·{' '}
+              {a.endedAt ? 'انتهى في ' + date(a.endedAt) : 'مرتبط حالياً'}
+            </span>
+          </div>
+        ))}
       </Card>
       <Statement profile={p} />
     </>

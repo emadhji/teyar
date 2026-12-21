@@ -85,26 +85,28 @@ model Session {
 }
 
 model Subscriber {
-  links     MeterLinkRequest[]
-  id        Int                @id
-  user      User               @relation(fields: [id], references: [id])
-  accountNo String             @unique
-  meters    Meter[]
-  wallet    Wallet?
+  assignments MeterAssignment[]
+  links       MeterLinkRequest[]
+  id          Int                @id
+  user        User               @relation(fields: [id], references: [id])
+  accountNo   String             @unique
+  meters      Meter[]
+  wallet      Wallet?
 
   @@map("subscribers")
 }
 
 model Meter {
+  assignments  MeterAssignment[]
   budget       Int?
-  number       String        @id
-  subscriberId Int
-  subscriber   Subscriber    @relation(fields: [subscriberId], references: [id])
+  number       String            @id
+  subscriberId Int?
+  subscriber   Subscriber?       @relation(fields: [subscriberId], references: [id], onDelete: Restrict)
   areaId       Int
-  area         Area          @relation(fields: [areaId], references: [id])
+  area         Area              @relation(fields: [areaId], references: [id])
   tariffId     Int
-  tariff       Tariff        @relation(fields: [tariffId], references: [id])
-  state        MeterState    @default(ONLINE)
+  tariff       Tariff            @relation(fields: [tariffId], references: [id])
+  state        MeterState        @default(ONLINE)
   readings     Reading[]
   invoices     Invoice[]
   faults       FaultReport[]
@@ -115,16 +117,19 @@ model Meter {
 }
 
 model Reading {
-  id         Int       @id @default(autoincrement())
-  meterNo    String
-  meter      Meter     @relation(fields: [meterNo], references: [number])
-  measuredAt DateTime  @db.Timestamptz(3)
-  kwh        Decimal   @db.Decimal(14, 3)
-  openingFor Invoice[] @relation("opening")
-  closingFor Invoice[] @relation("closing")
+  assignmentId Int             @default(dbgenerated())
+  assignment   MeterAssignment @relation(fields: [assignmentId], references: [id])
+  id           Int             @id @default(autoincrement())
+  meterNo      String
+  meter        Meter           @relation(fields: [meterNo], references: [number])
+  measuredAt   DateTime        @db.Timestamptz(3)
+  kwh          Decimal         @db.Decimal(14, 3)
+  openingFor   Invoice[]       @relation("opening")
+  closingFor   Invoice[]       @relation("closing")
 
   @@unique([meterNo, measuredAt])
   @@unique([meterNo, id])
+  @@index([assignmentId])
   @@map("meter_readings")
 }
 
@@ -160,28 +165,32 @@ model TariffTier {
 }
 
 model Invoice {
+  remindedAt   DateTime?       @db.Timestamptz(3)
+  assignmentId Int             @default(dbgenerated())
+  assignment   MeterAssignment @relation(fields: [assignmentId], references: [id])
   reviewNote   String?
   reviewedAt   DateTime?
-  id           Int           @id @default(autoincrement())
+  id           Int             @id @default(autoincrement())
   meterNo      String
-  meter        Meter         @relation(fields: [meterNo], references: [number])
+  meter        Meter           @relation(fields: [meterNo], references: [number])
   cycleId      String
-  cycle        BillingCycle  @relation(fields: [cycleId], references: [id])
+  cycle        BillingCycle    @relation(fields: [cycleId], references: [id])
   openingId    Int
-  opening      Reading       @relation("opening", fields: [meterNo, openingId], references: [meterNo, id])
+  opening      Reading         @relation("opening", fields: [meterNo, openingId], references: [meterNo, id])
   closingId    Int
-  closing      Reading       @relation("closing", fields: [meterNo, closingId], references: [meterNo, id])
-  kwh          Decimal       @db.Decimal(14, 3)
+  closing      Reading         @relation("closing", fields: [meterNo, closingId], references: [meterNo, id])
+  kwh          Decimal         @db.Decimal(14, 3)
   total        Int
-  status       InvoiceStatus @default(DRAFT)
+  status       InvoiceStatus   @default(DRAFT)
   approvedById Int?
-  approvedBy   User?         @relation(fields: [approvedById], references: [id])
+  approvedBy   User?           @relation(fields: [approvedById], references: [id])
   issuedAt     DateTime?
   items        InvoiceItem[]
   payment      Payment?
   objections   Objection[]
 
   @@unique([meterNo, cycleId])
+  @@index([assignmentId])
   @@map("invoices")
 }
 
@@ -207,6 +216,7 @@ model Wallet {
 }
 
 model WalletTransaction {
+  method       String?
   refund       Refund?
   id           Int       @id @default(autoincrement())
   walletId     Int
@@ -254,21 +264,24 @@ model Objection {
 }
 
 model FaultReport {
+  assignmentId    Int             @default(dbgenerated())
+  assignment      MeterAssignment @relation(fields: [assignmentId], references: [id])
   outageAt        DateTime?
   repairStartedAt DateTime?
   cause           String?
   repairResult    String?
   restoredAt      DateTime?
-  category        String      @default("أخرى")
+  category        String          @default("أخرى")
   decision        String?
-  history         Json        @default("[]")
-  id              Int         @id @default(autoincrement())
+  history         Json            @default("[]")
+  id              Int             @id @default(autoincrement())
   meterNo         String
-  meter           Meter       @relation(fields: [meterNo], references: [number])
+  meter           Meter           @relation(fields: [meterNo], references: [number])
   description     String
-  state           TicketState @default(OPEN)
-  createdAt       DateTime    @default(now())
+  state           TicketState     @default(OPEN)
+  createdAt       DateTime        @default(now())
 
+  @@index([assignmentId])
   @@index([meterNo])
   @@map("fault_reports")
 }
@@ -346,4 +359,35 @@ model MeterLinkRequest {
 
   @@index([subscriberId, createdAt])
   @@map("meter_link_requests")
+}
+
+model MeterAssignment {
+  id           Int             @id @default(autoincrement())
+  meterNo      String
+  meter        Meter           @relation(fields: [meterNo], references: [number])
+  subscriberId Int
+  subscriber   Subscriber      @relation(fields: [subscriberId], references: [id])
+  startedAt    DateTime?       @db.Timestamptz(3)
+  endedAt      DateTime?       @db.Timestamptz(3)
+  readings     Reading[]
+  invoices     Invoice[]
+  faults       FaultReport[]
+  requests     UnlinkRequest[]
+
+  @@index([subscriberId])
+  @@map("meter_assignments")
+}
+
+model UnlinkRequest {
+  id           Int             @id @default(autoincrement())
+  assignmentId Int
+  assignment   MeterAssignment @relation(fields: [assignmentId], references: [id])
+  reason       String
+  state        LinkState       @default(PENDING)
+  createdAt    DateTime        @default(now()) @db.Timestamptz(3)
+  decidedAt    DateTime?       @db.Timestamptz(3)
+  reviewerId   Int?
+  decision     String?
+
+  @@map("unlink_requests")
 }

@@ -1,3 +1,4 @@
+import { Remind } from './Remind'
 import { useState } from 'react'
 import { StaffLink as Link } from './StaffLink'
 import { useSearchParams } from 'react-router-dom'
@@ -40,7 +41,9 @@ export function BillSummary({ bill: b, data }: { bill: Invoice; data: Region }) 
         <Status bill={b} />
       </div>
       <div className="between">
-        {owner(data, b.meterNo)}
+        {b.assignment
+          ? b.assignment.subscriber.user.name + ' · ' + b.assignment.subscriber.accountNo
+          : owner(data, b.meterNo)}
         <Link
           className="text-link"
           to={'/accountant/meters?meter=' + b.meterNo + '&cycle=' + b.cycleId}
@@ -167,14 +170,30 @@ export function Invoices({ data }: { data: Region }) {
           كل الفواتير
         </Link>
         <BillSummary data={data} bill={bill} />
+        {bill.status === 'ISSUED' && <Remind bill={bill} />}
         <InvoiceActions key={bill.id} bill={bill} />
       </>
     )
+  if (params.has('id')) return <Card>الفاتورة غير متاحة لهذا الحساب.</Card>
+  const today = Date.parse(new Date().toISOString().slice(0, 10))
   const rows = data.bills.filter(
     (b) =>
       (!cycle || cycle === b.cycleId) &&
-      (!filter || state(b) === filter) &&
-      [b.meterNo, String(b.id), owner(data, b.meterNo)].some((s) => s.includes(search.trim())),
+      (!filter ||
+        state(b) === filter ||
+        (b.status === 'ISSUED' &&
+          (filter === 'late'
+            ? Date.parse(b.cycle.dueAt) < today
+            : filter === 'soon' &&
+              Date.parse(b.cycle.dueAt) >= today &&
+              Date.parse(b.cycle.dueAt) < today + 8 * 86400000))) &&
+      [
+        b.meterNo,
+        String(b.id),
+        b.assignment
+          ? b.assignment.subscriber.user.name + ' · ' + b.assignment.subscriber.accountNo
+          : owner(data, b.meterNo),
+      ].some((s) => s.includes(search.trim())),
   )
   return (
     <Card className="stack">
@@ -188,6 +207,8 @@ export function Invoices({ data }: { data: Region }) {
         <CycleFilter cycles={data.cycles} value={cycle} set={setCycle} />
         <Select label="حالة الفاتورة" value={filter} onChange={(e) => setFilter(e.target.value)}>
           <option value="">كل الحالات</option>
+          <option value="late">متأخرة</option>
+          <option value="soon">تستحق اليوم أو خلال 7 أيام</option>
           {Object.entries(labels).map(([v, l]) => (
             <option key={v} value={v}>
               {l}

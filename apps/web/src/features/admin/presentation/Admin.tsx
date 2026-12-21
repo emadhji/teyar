@@ -1,3 +1,5 @@
+import { RequestCenter } from './RequestCenter'
+import { ReleaseDesk } from '@/features/onboarding/presentation/Unlink'
 import { Maintenance } from '@/features/maintenance/presentation/Maintenance'
 import { ReviewLinks } from '@/features/onboarding/presentation/ReviewLinks'
 import { useQuery } from '@tanstack/react-query'
@@ -19,6 +21,10 @@ export default function Admin({ page, user }: { page: string; user: Principal })
   if (query.isPending) return <Skeleton />
   const data = query.data
   switch (page) {
+    case 'requests':
+      return <RequestCenter data={data} />
+    case 'unlinks':
+      return <ReleaseDesk />
     case 'links':
       return <ReviewLinks data={data} />
     case 'users':

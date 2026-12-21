@@ -68,3 +68,10 @@ export function meterScope(user: Principal) {
       return { subscriberId: user.id }
   }
 }
+
+// Financial and support history belongs to the original assignment.
+export function historyScope(user: Principal) {
+  return user.role === 'SUBSCRIBER'
+    ? { assignment: { subscriberId: user.id } }
+    : { meter: meterScope(user) }
+}

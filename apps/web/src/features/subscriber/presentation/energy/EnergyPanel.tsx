@@ -1,12 +1,14 @@
-import { useState } from 'react'
+import { advice } from '../../application/advice'
+import { Unlink } from '@/features/onboarding/presentation/Unlink'
+import { Welcome } from '@/features/onboarding/presentation/Links'
+import { lazy, Suspense, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Card } from '@/shared/components/ui/Card'
 import { Badge } from '@/shared/components/ui/Badge'
 import { Select } from '@/shared/components/forms/Select'
 import { Button } from '@/shared/components/ui/Button'
 import { Input } from '@/shared/components/forms/Input'
-import { EmptyState } from '@/shared/components/feedback/States'
-import { ConsumptionChart } from '@/shared/components/charts/ConsumptionChart'
+
 import { DataTable } from '@/shared/components/tables/DataTable'
 import { date, money, number } from '@/shared/format'
 import { Detail, Feedback, Result } from '../Shared'
@@ -14,6 +16,11 @@ import { useEnergy, useMeters, useAction } from '../usePortal'
 import type { Meter } from '../../domain/models'
 import type { Energy } from '../../application/energy'
 import { portal } from '../../infrastructure/portal'
+const ConsumptionChart = lazy(() =>
+  import('@/shared/components/charts/ConsumptionChart').then((m) => ({
+    default: m.ConsumptionChart,
+  })),
+)
 function Budget({ meter }: { meter: Meter }) {
   const [amount, set] = useState(String(meter.budget ?? 0))
   const action = useAction(() => portal.budget(meter.number, Number(amount)))
@@ -102,6 +109,7 @@ function MeterDetails({ meter }: { meter: Meter }) {
   )
 }
 export function UsageSummary({ data, meter }: { data: Energy; meter: Meter }) {
+  const tip = advice(data)
   const { estimate, last, current, monthTotal, change } = data
   const ratio =
     meter.budget && estimate?.total != null
@@ -160,8 +168,15 @@ export function UsageSummary({ data, meter }: { data: Energy; meter: Meter }) {
           <progress aria-label="استهلاك الميزانية" value={Math.min(ratio, 100)} max={100} />
         </div>
       )}
-      {change !== null && change > 50 && (
-        <p className="warning">استهلاك مرتفع. راجع سجل الأيام وحدّد متى بدأت الزيادة.</p>
+      {tip && (
+        <div className="budget">
+          <h3>نصيحة من تيّار</h3>
+          <p>{tip.text}</p>
+          <small>
+            المتوسط اليومي {number(tip.average)} ك.و.س · أعلى يوم {date(tip.peak.date)} باستهلاك{' '}
+            {number(tip.peak.kwh)} ك.و.س
+          </small>
+        </div>
       )}
     </Card>
   )
@@ -181,7 +196,10 @@ function History({ data, compact, meterNo }: { data: Energy; compact: boolean; m
           ))}
         </Select>
       </div>
-      <ConsumptionChart data={rows.map((d) => ({ cycle: d.date, kwh: d.kwh }))} />
+      <Suspense fallback={<p role="status">جارٍ تحميل المخطط…</p>}>
+        {' '}
+        <ConsumptionChart data={rows.map((d) => ({ cycle: d.date, kwh: d.kwh }))} />
+      </Suspense>
       {compact ? (
         <Link className="text-link" to={'/subscriber/consumption?meter=' + meterNo}>
           سجل القراءات اليومي
@@ -203,15 +221,7 @@ export function EnergyPanel({ page, initial }: { page: string; initial: string }
     <Result query={meters}>
       {(rows) => {
         const meter = rows.find((m) => m.number === selected) ?? rows[0]
-        if (!meter)
-          return (
-            <>
-              <EmptyState text="لا يوجد عداد مرتبط بحسابك" />
-              <Link className="text-link" to="/subscriber/links">
-                ربط عداد
-              </Link>
-            </>
-          )
+        if (!meter) return <Welcome />
         return (
           <>
             {rows.length > 1 && (
@@ -226,10 +236,22 @@ export function EnergyPanel({ page, initial }: { page: string; initial: string }
               </Select>
             )}
             {page === 'meters' && <MeterDetails key={meter.number} meter={meter} />}
-            {page === 'meters' && (
-              <Link className="text-link" to="/subscriber/links">
-                ربط عداد آخر
-              </Link>
+            {page === 'meters' && <Unlink key={'unlink' + meter.number} meter={meter} />}
+            {page === '' && (
+              <Card className="between">
+                <strong className="positive">عداد {meter.number} · مرتبط بحسابك</strong>
+                <span>
+                  {meter.area.name} ·{' '}
+                  {!meter.readings.length
+                    ? 'بانتظار أول قراءة'
+                    : meter.state === 'ONLINE'
+                      ? 'متصل'
+                      : 'منقطع'}
+                </span>
+                <Link className="text-link" to={'/subscriber/meters?meter=' + meter.number}>
+                  إدارة العداد
+                </Link>
+              </Card>
             )}
             {meter.readings.length ? (
               <MeterUsage meter={meter} page={page} />

@@ -63,6 +63,7 @@ export function Accounts({ data: d, self, sub }: { data: Data; self: number; sub
   const selected = d.users.find((u) => u.id === id)
   const users = d.users.filter(
     (u) =>
+      (!params.has('empty') || !d.meters.some((m) => m.subscriberId === u.id)) &&
       (!sub || u.role === 'SUBSCRIBER') &&
       (u.name + u.email + (d.subscribers.find((s) => s.id === u.id)?.accountNo ?? '')).includes(
         search.trim(),
@@ -71,6 +72,11 @@ export function Accounts({ data: d, self, sub }: { data: Data; self: number; sub
   return (
     <>
       <Card className="stack">
+        {params.has('empty') && (
+          <Link className="text-link" to="/admin/subscribers">
+            مشتركون بلا عدادات · عرض الجميع
+          </Link>
+        )}
         <Input
           label="بحث بالاسم أو البريد أو رقم الحساب الداخلي"
           value={search}

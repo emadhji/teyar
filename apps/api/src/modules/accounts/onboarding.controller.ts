@@ -119,7 +119,8 @@ export class OnboardingController {
   @Post('meter-links')
   request(@Current() user: Principal, @Body() b: LinkInput) {
     return this.write(async (tx) => {
-      if (await tx.meter.count({ where: { number: b.meterNo } })) throw new ConflictException()
+      if (await tx.meter.count({ where: { number: b.meterNo, subscriberId: { not: null } } }))
+        throw new ConflictException()
       const row = await tx.meterLinkRequest.create({
         data: { meterNo: b.meterNo, subscriberId: user.id },
       })

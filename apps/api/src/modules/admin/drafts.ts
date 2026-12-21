@@ -4,15 +4,18 @@ export async function drafts(tx: Prisma.TransactionClient, cycleId: string) {
   const cycle = await tx.billingCycle.findUniqueOrThrow({ where: { id: cycleId } })
   const { reviewPercent } = await tx.settings.findUniqueOrThrow({ where: { id: 1 } })
   const meters = await tx.meter.findMany({
-    where: { invoices: { none: { cycleId } } },
+    where: { subscriberId: { not: null }, invoices: { none: { cycleId } } },
     include: {
       tariff: { include: { tiers: { orderBy: { fromKwh: 'asc' } } } },
       readings: {
-        where: { measuredAt: { in: [cycle.startsAt, cycle.endsAt] } },
+        where: {
+          assignment: { endedAt: null },
+          measuredAt: { in: [cycle.startsAt, cycle.endsAt] },
+        },
         orderBy: { measuredAt: 'asc' },
       },
       invoices: {
-        where: { cycle: { endsAt: { lte: cycle.startsAt } } },
+        where: { assignment: { endedAt: null }, cycle: { endsAt: { lte: cycle.startsAt } } },
         orderBy: { cycle: { endsAt: 'desc' } },
         take: 3,
       },

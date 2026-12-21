@@ -43,6 +43,8 @@ export function navigation(role: Role) {
     ]
   return [
     home,
+    { slug: 'requests', label: 'مركز الطلبات', icon: MessageSquareText },
+    { slug: 'unlinks', label: 'فك الارتباط', icon: PlugZap },
     { slug: 'users', label: 'المستخدمون', icon: Users },
     { slug: 'areas', label: 'المناطق والمحاسبون', icon: UserRound },
     { slug: 'links', label: 'طلبات ربط العدادات', icon: PlugZap },

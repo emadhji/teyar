@@ -10,10 +10,8 @@ import { Button } from '@/shared/components/ui/Button'
 import { Input } from '@/shared/components/forms/Input'
 import { PasswordInput } from '@/shared/components/forms/PasswordInput'
 import { Checkbox } from '@/shared/components/forms/Checkbox'
-import { Dialog } from '@/shared/components/ui/Dialog'
 import { Alert } from '@/shared/components/feedback/States'
 export function LoginPage() {
-  const [help, setHelp] = useState(false)
   const [remember, setRemember] = useState(!!localStorage.getItem('teyar-email'))
   const {
     register,
@@ -69,9 +67,6 @@ export function LoginPage() {
               if (!e.target.checked) localStorage.removeItem('teyar-email')
             }}
           />
-          <button className="text-link" type="button" onClick={() => setHelp(true)}>
-            نسيت كلمة المرور؟
-          </button>
         </div>
         {login.isError && <Alert>{login.error.message}</Alert>}
         <Button type="submit" loading={login.isPending}>
@@ -84,12 +79,6 @@ export function LoginPage() {
             إنشاء حساب جديد
           </Link>
         </p>
-        <Dialog title="استعادة الوصول إلى حسابك" open={help} onOpenChange={setHelp}>
-          <p>
-            تواصل مع مسؤول النظام للتحقق من حسابك واستعادة الوصول. لا تشارك كلمة المرور مع أي شخص.
-          </p>
-          <Button onClick={() => setHelp(false)}>العودة إلى تسجيل الدخول</Button>
-        </Dialog>
       </form>
     </AuthLayout>
   )

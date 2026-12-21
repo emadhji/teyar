@@ -1,13 +1,13 @@
 import { Link } from 'react-router-dom'
-import { Wifi, WifiOff, Clock3, ArrowLeft } from 'lucide-react'
+import { PlugZap, Wifi, WifiOff, Clock3, ArrowLeft } from 'lucide-react'
 import { Card } from '@/shared/components/ui/Card'
 import { meterStatus, statuses, statusLabel } from '@/shared/domain/meterStatus'
 import type { Data } from '../domain/models'
 
-const icons = { online: Wifi, offline: WifiOff, waiting: Clock3 }
-const tones = { online: 'positive', offline: 'negative', waiting: 'warning' }
+const icons = { online: Wifi, offline: WifiOff, waiting: Clock3, available: PlugZap }
+const tones = { online: 'positive', offline: 'negative', waiting: 'warning', available: 'positive' }
 export function MeterOverview({ meters }: { meters: Data['meters'] }) {
-  const counts = { online: 0, offline: 0, waiting: 0 }
+  const counts = { online: 0, offline: 0, waiting: 0, available: 0 }
   for (const meter of meters) counts[meterStatus(meter)]++
   return (
     <Card className="stack">
@@ -17,7 +17,7 @@ export function MeterOverview({ meters }: { meters: Data['meters'] }) {
           عرض الكل ({meters.length})
         </Link>
       </div>
-      <div className="filters">
+      <div className="stats">
         {statuses.map((status) => {
           const Icon = icons[status]
           return (

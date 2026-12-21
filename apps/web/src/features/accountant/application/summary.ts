@@ -13,7 +13,12 @@ export function totals(bills: Invoice[]) {
 }
 export function comparison(b: Invoice, bills: Invoice[]) {
   const previous = bills
-    .filter((i) => i.meterNo === b.meterNo && i.cycle.endsAt <= b.cycle.startsAt)
+    .filter(
+      (i) =>
+        i.assignmentId === b.assignmentId &&
+        i.meterNo === b.meterNo &&
+        i.cycle.endsAt <= b.cycle.startsAt,
+    )
     .sort((a, b) => b.cycle.endsAt.localeCompare(a.cycle.endsAt))
     .slice(0, 3)
   if (previous.length !== 3) return null
@@ -45,4 +50,16 @@ export function movements(bills: Invoice[]) {
         : [receipt]
     })
     .sort((a, b) => b.at.localeCompare(a.at))
+}
+export function monthlyCash(bills: Invoice[]) {
+  const months = new Map<string, { month: string; paid: number; refunded: number; net: number }>()
+  for (const { at, amount } of movements(bills)) {
+    const month = at.slice(0, 7)
+    const row = months.get(month) ?? { month, paid: 0, refunded: 0, net: 0 }
+    if (amount < 0) row.refunded -= amount
+    else row.paid += amount
+    row.net += amount
+    months.set(month, row)
+  }
+  return [...months.values()]
 }

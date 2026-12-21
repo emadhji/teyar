@@ -3,7 +3,7 @@ import { FinancialReport } from '@/shared/components/reports/FinancialReport'
 import { Button } from '@/shared/components/ui/Button'
 import { csvDownload } from '@/shared/infrastructure/csv'
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Card } from '@/shared/components/ui/Card'
 import { Input } from '@/shared/components/forms/Input'
 import { Select } from '@/shared/components/forms/Select'
@@ -22,22 +22,25 @@ const labels = {
 }
 export function Faults({ data: d }: { data: Data }) {
   const [id, set] = useState(0)
+  const [params] = useSearchParams()
   const t = d.faults.find((f) => f.id === id)
   return (
     <>
       <Card>
         <DataTable
           columns={['البلاغ', 'العداد', 'التاريخ', 'النوع', 'الحالة', 'عرض']}
-          rows={d.faults.map((f) => [
-            f.id,
-            f.meterNo,
-            date(f.createdAt),
-            f.category,
-            labels[f.state],
-            <button className="text-link" onClick={() => set(f.id)}>
-              فتح البلاغ
-            </button>,
-          ])}
+          rows={d.faults
+            .filter((f) => !params.has('open') || ['OPEN', 'IN_PROGRESS'].includes(f.state))
+            .map((f) => [
+              f.id,
+              f.meterNo,
+              date(f.createdAt),
+              f.category,
+              labels[f.state],
+              <button className="text-link" onClick={() => set(f.id)}>
+                فتح البلاغ
+              </button>,
+            ])}
         />
       </Card>
       {t && (
@@ -158,7 +161,9 @@ export function Overview({ data: d, home }: { data: Data; home: boolean }) {
               </div>
             </Card>
             <Card className="balance light">
-              <span>المتابعة</span>
+              <Link className="text-link" to="/admin/requests">
+                مركز الطلبات ←
+              </Link>
               <h2>
                 {d.faults.filter((t) => t.state === 'OPEN' || t.state === 'IN_PROGRESS').length}{' '}
                 بلاغ مفتوح

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Dialog } from '@/shared/components/ui/Dialog'
 import { Button } from '@/shared/components/ui/Button'
 import { PasswordInput } from '@/shared/components/forms/PasswordInput'
+import { Select } from '@/shared/components/forms/Select'
 import { Input } from '@/shared/components/forms/Input'
 import { money } from '@/shared/format'
 import { portal } from '../../infrastructure/portal'
@@ -22,12 +23,14 @@ export function PaymentDialog({
 }) {
   const [amount, setAmount] = useState(String(bill?.total ?? 50000)),
     [password, setPassword] = useState('')
+  const [method, choose] = useState('wallet'),
+    [review, setReview] = useState(false)
   const [requestId] = useState(() => crypto.randomUUID())
   const cost = Number(amount)
   const short = bill && cost > balance
   const action = useAction(async () => {
     if (bill) return billDocument({ ...bill, payment: await portal.pay(bill.id, password) }, true)
-    return transactionDocument(await portal.topup(cost, requestId, password))
+    return transactionDocument(await portal.topup(cost, requestId, password, method))
   })
   return (
     <Dialog
@@ -44,6 +47,10 @@ export function PaymentDialog({
           className="stack"
           onSubmit={(e) => {
             e.preventDefault()
+            if (!bill && !review) {
+              setReview(true)
+              return
+            }
             if (!action.isPending && !short) action.mutate()
           }}
         >
@@ -51,8 +58,35 @@ export function PaymentDialog({
           <Detail title="الرصيد المتاح" value={money(balance)} />
           {bill ? (
             <Detail title={'فاتورة رقم ' + bill.id} value={money(cost)} />
+          ) : review ? (
+            <>
+              <Detail
+                title="طريقة الشحن"
+                value={
+                  method === 'wallet'
+                    ? 'محفظة تجريبية'
+                    : method === 'card'
+                      ? 'بطاقة تجريبية'
+                      : 'قسيمة تجريبية'
+                }
+              />
+              <Detail title="الرصيد بعد الشحن" value={money(cost + balance)} />
+              <button type="button" className="text-link" onClick={() => setReview(false)}>
+                تعديل العملية
+              </button>
+            </>
           ) : (
             <>
+              <Select
+                label="وسيلة الشحن التجريبية"
+                value={method}
+                onChange={(e) => choose(e.target.value)}
+              >
+                <option value="wallet">محفظة إلكترونية</option>
+                <option value="card">بطاقة مصرفية</option>
+                <option value="voucher">رمز شحن</option>
+              </Select>
+              <small>لا تدخل بيانات مصرفية. تُحاكى الوسيلة المختارة داخل المنصة.</small>
               <Input
                 label="مبلغ الشحن بالليرة السورية"
                 type="number"
@@ -77,7 +111,9 @@ export function PaymentDialog({
               </div>
             </>
           )}
-          {short ? (
+          {!bill && !review ? (
+            <Button type="submit">مراجعة الشحن</Button>
+          ) : short ? (
             <>
               <p>ينقصك {money(cost - balance)} لإتمام السداد.</p>
               <Link className="btn primary" to={'/subscriber/wallet?bill=' + bill.id}>

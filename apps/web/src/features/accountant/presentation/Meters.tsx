@@ -108,9 +108,13 @@ export function Meters({ data }: { data: Region }) {
             return [
               m.number,
               m.area.name,
-              <Link className="text-link" to={'/accountant/subscribers?id=' + m.subscriberId}>
-                {owner(data, m.number)}
-              </Link>,
+              m.subscriberId === null ? (
+                'غير مرتبط'
+              ) : (
+                <Link className="text-link" to={'/accountant/subscribers?id=' + m.subscriberId}>
+                  {owner(data, m.number)}
+                </Link>
+              ),
               <>
                 {statusLabel[meterStatus(m)]}
                 {m.faults?.some((r) => !r.restoredAt && r.repairStartedAt) && (
@@ -160,6 +164,8 @@ export function Meters({ data }: { data: Region }) {
             <ErrorState retry={readings.refetch} />
           ) : readings.isPending ? (
             <Skeleton />
+          ) : selected.subscriberId === null ? (
+            <p>العداد متاح للربط.</p>
           ) : !readings.data.length ? (
             <p>بانتظار أول قراءة إلكترونية</p>
           ) : (

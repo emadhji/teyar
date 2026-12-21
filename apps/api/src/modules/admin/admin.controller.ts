@@ -52,6 +52,12 @@ export class AdminController {
     await confirm(this.db, a.id, b.password)
     return this.write(a, 'CHANGE_PRICES', (tx) => changePrices(tx, id, b))
   }
+  @Get('registrations')
+  registrations() {
+    return this.db.auditLog.count({
+      where: { action: 'SELF_REGISTER', createdAt: { gte: new Date(Date.now() - 30 * 86400000) } },
+    })
+  }
   @Get('settings')
   @Roles('ADMIN', 'ACCOUNTANT', 'SUBSCRIBER')
   settings() {
@@ -199,11 +205,11 @@ export class AdminController {
       const row = await tx.faultReport.update({
         where: { id, cause: null, state: b.state === 'IN_PROGRESS' ? 'OPEN' : 'IN_PROGRESS' },
         data: b,
-        include: { meter: true },
+        include: { assignment: true },
       })
       await notify(
         tx,
-        row.meter.subscriberId,
+        row.assignment.subscriberId,
         'notifySupport',
         'تحديث بلاغ العطل رقم ' + id + ' · ' + b.decision,
       )

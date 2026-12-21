@@ -1,6 +1,7 @@
 import type { Receipt, Reading, Cycle, Estimate } from '@/shared/domain/billing'
 export * from '@/shared/domain/billing'
 export type Entry = {
+  method?: string | null
   refund?: { objectionId: number; payment: { invoiceId: number } } | null
   id: number
   kind: 'TOPUP' | 'REFUND' | 'PAYMENT'

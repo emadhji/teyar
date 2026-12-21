@@ -11,7 +11,7 @@ import { Select } from '@/shared/components/forms/Select'
 import { DatePicker } from '@/shared/components/forms/DatePicker'
 import { DataTable } from '@/shared/components/tables/DataTable'
 import { money, date } from '@/shared/format'
-import { movements, totals } from '../application/summary'
+import { monthlyCash, movements, totals } from '../application/summary'
 import type { Invoice, Region } from '../domain/models'
 import { CycleFilter } from './Common'
 export function MoneyStats({ bills }: { bills: Invoice[] }) {
@@ -75,12 +75,9 @@ export function Payments({ data }: { data: Region }) {
           </Link>,
           <Link
             className="text-link"
-            to={
-              '/accountant/subscribers?id=' +
-              data.meters.find((m) => m.number === r.bill.meterNo)?.subscriberId
-            }
+            to={'/accountant/subscribers?id=' + r.bill.assignment?.subscriberId}
           >
-            عداد {r.bill.meterNo}
+            {r.bill.assignment?.subscriber.user.name} · {r.bill.meterNo}
           </Link>,
           money(r.amount),
           <small dir="auto">{r.reference}</small>,
@@ -118,6 +115,7 @@ export function Reports({ data }: { data: Region }) {
         </p>
       </Card>
       <MoneyStats bills={bills} />
+      <MonthlyCash bills={bills} key={cycle} />
 
       <FinancialReport
         title="مقارنة دورات الفوترة"
@@ -130,5 +128,42 @@ export function Reports({ data }: { data: Region }) {
         ])}
       />
     </>
+  )
+}
+function MonthlyCash({ bills }: { bills: Invoice[] }) {
+  const [month, select] = useState('')
+  const months = monthlyCash(bills)
+  const rows = months.filter((m) => !month || month === m.month)
+  const columns = ['شهر الحركة', 'السداد', 'الاسترداد', 'الصافي']
+  return (
+    <Card className="stack">
+      <div className="between">
+        <h2>التحصيل الشهري</h2>
+        <Button
+          variant="secondary"
+          disabled={!rows.length}
+          onClick={() =>
+            csvDownload('teyar-cash-' + (month || 'all'), [
+              columns,
+              ...rows.map((r) => [r.month, r.paid, r.refunded, r.net]),
+            ])
+          }
+        >
+          تنزيل الحركات الشهرية CSV
+        </Button>
+      </div>
+      <p>حسب تاريخ كل حركة بالتوقيت العالمي UTC للفواتير المشمولة بفلتر الدورة أعلاه.</p>
+      <Select label="شهر الحركة" value={month} onChange={(e) => select(e.target.value)}>
+        <option value="">جميع الأشهر</option>
+        {months.map((m) => (
+          <option key={m.month}>{m.month}</option>
+        ))}
+      </Select>
+      <DataTable
+        key={month}
+        columns={columns}
+        rows={rows.map((r) => [r.month, money(r.paid), money(r.refunded), money(r.net)])}
+      />
+    </Card>
   )
 }

@@ -15,7 +15,7 @@ import { IsString, Length } from 'class-validator'
 import { ApiBearerAuth, ApiProperty } from '@nestjs/swagger'
 import type { Principal } from '@teyar/shared-types'
 import { Database } from '../../database/database.module'
-import { Current, meterScope, Roles } from '../auth/access'
+import { Current, meterScope, Roles, historyScope } from '../auth/access'
 
 class Review {
   @ApiProperty()
@@ -49,7 +49,13 @@ class BillingController {
       include: {
         tariff: { include: { tiers: { orderBy: { fromKwh: 'asc' } } } },
         readings: {
-          where: { measuredAt: { gte: cycle.startsAt, lte: cycle.endsAt } },
+          where: {
+            assignment: {
+              endedAt: null,
+              ...(user.role === 'SUBSCRIBER' ? { subscriberId: user.id } : {}),
+            },
+            measuredAt: { gte: cycle.startsAt, lte: cycle.endsAt },
+          },
           orderBy: { measuredAt: 'asc' },
         },
       },
@@ -71,10 +77,17 @@ class BillingController {
   invoices(@Current() user: Principal) {
     return this.db.invoice.findMany({
       where: {
-        meter: meterScope(user),
+        ...historyScope(user),
         status: user.role === 'SUBSCRIBER' ? { in: ['ISSUED', 'PAID'] } : undefined,
       },
       include: {
+        assignment: {
+          select: {
+            subscriberId: true,
+            subscriber: { select: { accountNo: true, user: { select: { name: true } } } },
+          },
+        },
+        meter: { select: { area: { select: { name: true } } } },
         items: { orderBy: { id: 'asc' } },
         cycle: true,
         payment: { include: { refund: true } },
@@ -111,11 +124,11 @@ class BillingController {
       if (!changed.count) throw new NotFoundException('No eligible draft')
       const invoice = await tx.invoice.findUniqueOrThrow({
         where: { id },
-        include: { meter: true },
+        include: { assignment: true },
       })
       await notify(
         tx,
-        invoice.meter.subscriberId,
+        invoice.assignment.subscriberId,
         'notifyFinance',
         'صدرت فاتورة العداد ' + invoice.meterNo + ' للدورة ' + invoice.cycleId,
       )

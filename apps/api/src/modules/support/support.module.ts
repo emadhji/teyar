@@ -19,7 +19,7 @@ import { IsInt, IsString, Length, Min, IsIn, ValidateIf } from 'class-validator'
 import { Type, Transform } from 'class-transformer'
 import type { Principal } from '@teyar/shared-types'
 import { Database } from '../../database/database.module'
-import { Current, meterScope, Roles } from '../auth/access'
+import { Current, historyScope, Roles } from '../auth/access'
 import { notify } from '../accounts/notify'
 
 class Fault {
@@ -64,7 +64,7 @@ class SupportController {
   @Roles('ADMIN', 'SUBSCRIBER')
   faults(@Current() user: Principal) {
     return this.db.faultReport.findMany({
-      where: { meter: meterScope(user) },
+      where: historyScope(user),
       orderBy: { createdAt: 'desc' },
     })
   }
@@ -74,7 +74,8 @@ class SupportController {
     return this.db.$transaction(async (tx) => {
       if (!(await tx.meter.findFirst({ where: { number: body.meterNo, subscriberId: user.id } })))
         throw new NotFoundException()
-      const row = await tx.faultReport.create({ data: body })
+      const row = await tx.faultReport.create({ data: body, include: { assignment: true } })
+      if (row.assignment.subscriberId !== user.id) throw new NotFoundException()
       await notify(tx, user.id, 'notifySupport', 'تم استلام بلاغ العطل رقم ' + row.id)
       return row
     })
@@ -82,7 +83,7 @@ class SupportController {
   @Get('objections')
   objections(@Current() user: Principal) {
     return this.db.objection.findMany({
-      where: { invoice: { meter: meterScope(user) } },
+      where: { invoice: historyScope(user) },
       include: { attachment: { select: { extension: true } } },
       orderBy: { createdAt: 'desc' },
     })
@@ -90,7 +91,7 @@ class SupportController {
   @Get('objections/:id/attachment')
   async download(@Current() user: Principal, @Param('id', ParseIntPipe) objectionId: number) {
     const file = await this.db.attachment.findFirst({
-      where: { objectionId, objection: { invoice: { meter: meterScope(user) } } },
+      where: { objectionId, objection: { invoice: historyScope(user) } },
     })
     if (!file) throw new NotFoundException()
     return new StreamableFile(file.content, {
@@ -114,7 +115,7 @@ class SupportController {
           where: {
             id: body.invoiceId,
             status: { in: ['ISSUED', 'PAID'] },
-            meter: { subscriberId: user.id },
+            assignment: { subscriberId: user.id },
           },
         }))
       )

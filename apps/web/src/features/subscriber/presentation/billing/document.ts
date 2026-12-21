@@ -1,6 +1,7 @@
 import type { Bill, Entry } from '../../domain/models'
 import { date, money, number } from '@/shared/format'
 export interface DocumentData {
+  invoiceId?: number
   title: string
   file: string
   lines: [string, string][]
@@ -17,11 +18,16 @@ export function status(b: Bill) {
 export function billDocument(b: Bill, receipt = false): DocumentData {
   const payment = receipt ? b.payment : null
   return {
+    invoiceId: b.id,
     title: payment ? 'إيصال سداد' : 'فاتورة كهرباء',
     file: (payment ? 'receipt-' : 'invoice-') + b.id,
     total: b.total,
     lines: [
       ['رقم الفاتورة', String(b.id)],
+      ...(b.assignment
+        ? [['رقم الحساب', b.assignment.subscriber.accountNo] as [string, string]]
+        : []),
+      ...(b.meter ? [['منطقة الخدمة', b.meter.area.name] as [string, string]] : []),
       ['رقم العداد', b.meterNo],
       ['الدورة', b.cycleId],
       ...((payment
@@ -49,11 +55,13 @@ export function billDocument(b: Bill, receipt = false): DocumentData {
 export const entryName = { TOPUP: 'شحن', PAYMENT: 'سداد', REFUND: 'استرداد' }
 export function transactionDocument(e: Entry): DocumentData {
   return {
+    invoiceId: e.payment?.invoiceId ?? e.refund?.payment.invoiceId,
     title: 'إيصال ' + entryName[e.kind],
     file: 'transaction-' + e.id,
     total: e.amount,
     lines: [
       ['رقم الحركة', String(e.id)],
+      ...(e.method ? [['طريقة الشحن', e.method] as [string, string]] : []),
       ['التاريخ', date(e.createdAt)],
       ['الرصيد بعد الحركة', money(e.balanceAfter)],
       ...(e.refund

@@ -70,7 +70,7 @@ export class DecisionsController {
         if (!result.count) throw new NotFoundException('No eligible objection')
         const ticket = await tx.objection.findUniqueOrThrow({
           where: { id },
-          include: { invoice: { select: { meter: { select: { subscriberId: true } } } } },
+          include: { invoice: { select: { assignment: { select: { subscriberId: true } } } } },
         })
         if (action === 'REFUND') await refundPayment(tx, user.id, id, ticket.invoiceId)
         await tx.auditLog.create({
@@ -78,7 +78,7 @@ export class DecisionsController {
         })
         await notify(
           tx,
-          ticket.invoice.meter.subscriberId,
+          ticket.invoice.assignment.subscriberId,
           'notifySupport',
           'الاعتراض رقم ' + id + ' · ' + label,
         )
