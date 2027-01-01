@@ -1,0 +1,41 @@
+# Disposable demo only. Use a unique password for the synthetic accounts.
+services:
+  - type: web
+    name: teyar-mobile-demo
+    runtime: node
+    branch: teyar-mobile-demo
+    region: frankfurt
+    plan: free
+    autoDeployTrigger: "off"
+    healthCheckPath: /api/health
+    buildCommand: >-
+      pnpm install --frozen-lockfile --prod=false &&
+      pnpm build
+    startCommand: >-
+      cd apps/api &&
+      pnpm exec prisma migrate deploy &&
+      NODE_ENV=demo pnpm exec tsx prisma/seed.ts &&
+      unset SEED_PASSWORD &&
+      exec node render-demo.cjs
+    envVars:
+      - key: NODE_VERSION
+        value: ">=22.12.0 <23"
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: teyar-mobile-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: SEED_PASSWORD
+        sync: false
+      - key: ENABLE_DEMO_PAYMENTS
+        value: "false"
+
+databases:
+  - name: teyar-mobile-db
+    plan: free
+    region: frankfurt
+    postgresMajorVersion: "16"
+    ipAllowList: []
